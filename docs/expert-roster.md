@@ -1,8 +1,10 @@
 # KEV Radar — Expert roster (agent team)
 
 Assignment step 6 [S44]. Decided 2026-12-13: the assignment's required
-roles only, with the mobile/PWA expert replaced by a **responsive-web
-expert** because KEV Radar is not a PWA (decision Q9).
+roles, with the mobile/PWA expert replaced by a **responsive-web expert**
+because KEV Radar is not a PWA (D12), plus a **vulnerability analyst** that
+works out what a vulnerability needs before it can be exploited (D13). A
+separate backend engineer is not added yet (D14).
 
 > **Architecture on record:** a static front end on Netlify. The browser
 > fetches CISA's KEV JSON directly from the GitHub mirror (no key, CORS `*`).
@@ -31,7 +33,8 @@ Agents page in the deployed app lists these same agents.
 | 9 | `ux-designer-apple-hig` (**Wren**) | sonnet | Owns the flows: vendor picking, reading results, explaining due dates, error states, the review-and-approve experience. |
 | 10 | `qa-engineer` | sonnet | Owns tests and the quality gate: Node tests, Playwright with mocks at three viewports, axe scans, function tests with fakes. |
 | 11 | `netlify-engineer` | sonnet | Owns `netlify.toml`, headers/CSP, functions config and limits, Blobs, env vars, deploy settings and the credit budget. |
-| 12 | `supabase-auth-engineer` | opus | **Added in step 11:** sign-in (email/password, Google), the `profiles` role table with RLS, and the per-request token-and-role check. |
+| 12 | `vulnerability-analyst` | opus | Reads a KEV entry's advisories and CVE record to work out exposure preconditions (affected versions, features or settings that must be on, network reach, authentication, user interaction) and the quick checks a small business can do. |
+| 13 | `supabase-auth-engineer` | opus | **Added in step 11:** sign-in (email/password, Google), the `profiles` role table with RLS, and the per-request token-and-role check. |
 
 ### Roles considered and not added
 
@@ -39,8 +42,7 @@ Agents page in the deployed app lists these same agents.
 |---|---|---|
 | Accessibility specialist | QA (axe gate) + Wren + Sable | WCAG 2.2 AA is a shared skill; QA enforces it |
 | Content / technical writer | kev-data-integrator (How it works wording) + each agent for its own docs | The How it works and Resources pages are small |
-| Vulnerability-management analyst | kev-data-integrator + security-engineer | The app reports CISA's data, it doesn't score vulnerabilities |
-| Backend engineer | agent-console-engineer + netlify-engineer | No backend beyond a handful of functions |
+| Backend engineer | agent-console-engineer + netlify-engineer; supabase-auth-engineer owns the one table | The database is one `profiles` table with RLS; jobs and proposals live in Blobs. Add one if the database grows (trigger in D14) |
 | Product manager | You + orchestrator | Product decisions stay with you |
 
 ## 2. Agent profiles and skills
@@ -64,7 +66,8 @@ through it.
    `claude-api`, `secure-by-design`
 4. **`kev-data-integrator`**: the data layer and its wording.
    Skills: `kev-radar-context`, `change-proposal-protocol`, `kev-catalog`,
-   `web-platform-vanilla`, `testing-node-playwright`
+   `web-platform-vanilla`, `testing-node-playwright`,
+   `vulnerability-exposure-analysis`
 5. **`responsive-web-engineer`**: layouts and performance on every screen
    size.
    Skills: `kev-radar-context`, `change-proposal-protocol`,
@@ -73,7 +76,7 @@ through it.
 6. **`security-engineer`**: threat model and blocking reviews.
    Skills: `kev-radar-context`, `change-proposal-protocol`, `secure-by-design`,
    `agent-console-security`, `github-workflow`, `netlify-functions-blobs`,
-   `netlify-config-deploy`, `claude-api`
+   `netlify-config-deploy`, `claude-api`, `vulnerability-exposure-analysis`
 7. **`agent-console-engineer`**: the Agents page end to end.
    Skills: `kev-radar-context`, `change-proposal-protocol`, `claude-api`,
    `claude-code-agent-authoring`, `github-workflow`, `agent-console-security`,
@@ -88,7 +91,7 @@ through it.
    wording of states.
    Skills: `kev-radar-context`, `change-proposal-protocol`, `apple-hig`,
    `accessibility-wcag22`, `kev-catalog`, `responsive-layout`,
-   `liquid-glass-visual-design`
+   `liquid-glass-visual-design`, `vulnerability-exposure-analysis`
 10. **`qa-engineer`**: test pyramid and release gate.
     Skills: `kev-radar-context`, `change-proposal-protocol`,
     `testing-node-playwright`, `accessibility-wcag22`, `kev-catalog`,
@@ -97,7 +100,12 @@ through it.
     Skills: `kev-radar-context`, `change-proposal-protocol`,
     `netlify-config-deploy`, `netlify-functions-blobs`, `secure-by-design`,
     `github-workflow`
-12. **`supabase-auth-engineer`** (step 11): who may open the Agents page.
+12. **`vulnerability-analyst`**: exposure preconditions per CVE, with
+    sources and a confidence level; never declares a business "not
+    affected".
+    Skills: `kev-radar-context`, `change-proposal-protocol`, `kev-catalog`,
+    `vulnerability-exposure-analysis`, `agent-console-security`
+13. **`supabase-auth-engineer`** (step 11): who may open the Agents page.
     Skills (added in step 11): `kev-radar-context`, `change-proposal-protocol`,
     `supabase-auth`, `agent-console-security`, `netlify-functions-blobs`,
     `secure-by-design`
@@ -127,9 +135,10 @@ Source material is the research in `docs/` (doc numbers in brackets).
 | `liquid-glass-visual-design` | Glass materials with `backdrop-filter`, fallbacks for reduced transparency/motion, contrast rules, system fonts | Sable, Wren |
 | `accessibility-wcag22` | WCAG 2.2 AA checklist for this app: contrast, target size, focus, colour-not-alone badges, live regions (doc 07 § 4) | Wren, Sable, QA, responsive-web, agent-console |
 | `testing-node-playwright` | `node --test` with mocks and fake timers, Playwright route mocks and fixtures, axe scans, function fakes; nothing runs in the Netlify build (doc 07) | QA, kev-data, responsive-web, agent-console |
+| `vulnerability-exposure-analysis` | How to read a CVE/NVD record, CVSS vector and vendor advisory for exploitation preconditions; output format; confidence levels; wording rules | vulnerability-analyst, kev-data, security, Wren |
 | `supabase-auth` | **Step 11:** keys, sign-in flows, `profiles` + RLS, `getClaims` + role check (doc 05) | supabase-auth, security, agent-console |
 
-That is 17 skills now and 18 after step 11 (Beach Day had 25). The KEV
+That is 18 skills now and 19 after step 11 (Beach Day had 25). The KEV
 work needs no separate scoring, PWA or install-behaviour skills.
 
 ### Skill matrix
@@ -137,28 +146,29 @@ work needs no separate scoring, PWA or install-behaviour skills.
 Columns: **Orc** orchestrator · **Meta** agent-builder · **Arch** architect ·
 **KEV** kev-data-integrator · **RW** responsive-web · **Sec** security ·
 **AC** agent-console · **Sable** UI · **Wren** UX · **QA** · **Net** netlify ·
-**Auth** supabase-auth (step 11)
+**VA** vulnerability-analyst · **Auth** supabase-auth (step 11)
 
-| Skill | Orc | Meta | Arch | KEV | RW | Sec | AC | Sable | Wren | QA | Net | Auth |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| kev-radar-context | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
-| change-proposal-protocol | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
-| team-protocol | ● | ● | | | | | | | | | | |
-| claude-code-agent-authoring | ● | ● | | | | | ● | | | | | |
-| claude-api | | ● | ● | | | ● | ● | | | | | |
-| kev-catalog | | | ● | ● | | | | | ● | ● | | |
-| web-platform-vanilla | | | ● | ● | ● | | ● | ● | | | | |
-| responsive-layout | | | | | ● | | | ● | ● | ● | | |
-| netlify-config-deploy | | | ● | | | ● | | | | | ● | |
-| netlify-functions-blobs | | | ● | | | ● | ● | | | | ● | ● |
-| github-workflow | ● | | | | | ● | ● | | | | ● | |
-| secure-by-design | | | ● | | | ● | ● | | | | ● | ● |
-| agent-console-security | | | | | | ● | ● | | | ● | | ● |
-| apple-hig | | | | | ● | | | ● | ● | | | |
-| liquid-glass-visual-design | | | | | | | | ● | ● | | | |
-| accessibility-wcag22 | | | | | ● | | ● | ● | ● | ● | | |
-| testing-node-playwright | | | | ● | ● | | ● | | | ● | | |
-| supabase-auth | | | | | | ● | ● | | | | | ● |
+| Skill | Orc | Meta | Arch | KEV | RW | Sec | AC | Sable | Wren | QA | Net | VA | Auth |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| kev-radar-context | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
+| change-proposal-protocol | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
+| team-protocol | ● | ● | | | | | | | | | | | |
+| claude-code-agent-authoring | ● | ● | | | | | ● | | | | | | |
+| claude-api | | ● | ● | | | ● | ● | | | | | | |
+| kev-catalog | | | ● | ● | | | | | ● | ● | | ● | |
+| web-platform-vanilla | | | ● | ● | ● | | ● | ● | | | | | |
+| responsive-layout | | | | | ● | | | ● | ● | ● | | | |
+| netlify-config-deploy | | | ● | | | ● | | | | | ● | | |
+| netlify-functions-blobs | | | ● | | | ● | ● | | | | ● | | ● |
+| github-workflow | ● | | | | | ● | ● | | | | ● | | |
+| secure-by-design | | | ● | | | ● | ● | | | | ● | | ● |
+| agent-console-security | | | | | | ● | ● | | | ● | | ● | ● |
+| apple-hig | | | | | ● | | | ● | ● | | | | |
+| liquid-glass-visual-design | | | | | | | | ● | ● | | | | |
+| accessibility-wcag22 | | | | | ● | | ● | ● | ● | ● | | | |
+| testing-node-playwright | | | | ● | ● | | ● | | | ● | | | |
+| vulnerability-exposure-analysis | | | | ● | | ● | | | ● | | | ● | |
+| supabase-auth | | | | | | ● | ● | | | | | | ● |
 
 ## 4. How the team works
 
@@ -181,6 +191,7 @@ Columns: **Orc** orchestrator · **Meta** agent-builder · **Arch** architect ·
 | Agent Console auth, path lists, caps, GitHub code | security-engineer (can block) |
 | Supabase sign-in, the role check, `profiles`/RLS SQL, redirect URLs | supabase-auth-engineer + security-engineer (can block) |
 | KEV parsing, aliases, due-date or ransomware wording | kev-data-integrator + Wren |
+| Exposure notes or any wording about who is affected | vulnerability-analyst + security-engineer |
 | Visual tokens and components | Sable + QA accessibility scan |
 | Layout breakpoints | responsive-web-engineer + QA viewport tests |
 | `.claude/agents/**`, `.claude/skills/**`, `knowledge/**` | agent-builder + orchestrator (and never via the live Agents page) |

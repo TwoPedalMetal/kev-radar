@@ -19,6 +19,8 @@ Status: **Decided** (rule already set, usually from CLAUDE.md or the brief),
 | D10 | The agent team lives in this repo (`.claude/agents`, `.claude/skills`, `knowledge/`, `docs/agent-brains.md`); no separate repo | Assignment steps 6–9 and hand-in list [S44] |
 | D11 | Each assignment step lands as a PR to `main`, not a direct push as the assignment shows | CLAUDE.md |
 | D12 | Roster: the assignment's required roles only, with the mobile/PWA expert replaced by a responsive-web expert; no optional extras (decided 2026-12-13, was Q9) | You; see [expert-roster.md](expert-roster.md) |
+| D13 | Add a `vulnerability-analyst` agent (opus) that reads a KEV entry's CVE record and vendor advisories to list exposure preconditions (versions, features or settings that must be enabled, network reach, authentication, user interaction) with sources and a confidence level. It never says a business is "not affected"; KEV entries are exploited in the wild regardless | You, 2026-12-13 |
+| D14 | No separate backend engineer yet: the database is one `profiles` table with RLS, owned by supabase-auth-engineer. **Trigger to add one:** any second table or server-side data feature (saved vendor lists per user, stored exposure notes in Postgres, an audit log, scheduled jobs) | 2026-12-13 |
 
 ## Proposed
 
@@ -60,3 +62,4 @@ Status: **Decided** (rule already set, usually from CLAUDE.md or the brief),
 | Q17 | Run tests in GitHub Actions on each PR as well as in sessions? (You add the workflow by hand; agents can't edit `.github/`) | Default: not yet; revisit at step 12 |
 | Q18 | Sign-up: allow anyone to register (assignment and Beach Day: students may create accounts, only super_admin can use agents) or disable sign-ups (only you)? | Default: disabled; the role check protects the Agents page either way |
 | Q19 | New dev dependencies for tests: `@playwright/test` and `@axe-core/playwright` (pinned, ≥ 14 days old) | Default: yes, added in step 12 |
+| Q20 | Where do the analyst's exposure notes appear? (a) only in chat on the Agents page; (b) also on the public Radar page as reviewed static notes (`public/data/exposure/*.json`) committed through Approve, batched so one deploy carries many notes; (c) generated live per visitor (costs API credits per view, so no). Does the live analyst get Claude's web fetch tool to read advisories (cost and prompt-injection exposure)? | Default: (b) with batching; web fetch decided after step 8 research |
