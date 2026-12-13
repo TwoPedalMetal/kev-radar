@@ -1,0 +1,28 @@
+# Static site: no build step. Only public/ is deployed, so repo files
+# like README.md and CLAUDE.md are never served.
+[build]
+  publish = "public"
+  # Uncomment to skip the build (and the 15-credit production deploy) when a
+  # merge changes nothing that ships, e.g. docs or tests only. Exit 0 = skip,
+  # exit 1 = build. The first check makes the very first build run; `|| exit 1`
+  # builds on any git error. Keep the path list equal to what the build reads
+  # or publishes (add netlify, scripts, package*.json etc. when they exist).
+  # ignore = '[ -n "$CACHED_COMMIT_REF" ] && git diff --quiet "$CACHED_COMMIT_REF" "$COMMIT_REF" -- public netlify.toml || exit 1'
+
+# Uncomment if the site needs server-side code (e.g. to keep an API key
+# out of the browser). Each file in netlify/functions/ becomes a function.
+# [functions]
+#   directory = "netlify/functions"
+# Synchronous functions were cut off at ~30 s in practice (docs say 60 s):
+# keep each call under 25 s, and use a background function for longer work.
+# See CLAUDE.md, "Netlify".
+
+# Security headers. CSP only allows this site's own files. If the site calls
+# external APIs, add each API host to connect-src, e.g.
+#   connect-src 'self' https://api.example.com
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; connect-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
