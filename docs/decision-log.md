@@ -18,6 +18,7 @@ Status: **Decided** (rule already set, usually from CLAUDE.md or the brief),
 | D9 | Code changes are committed only after a human clicks Approve | Brief |
 | D10 | The agent team lives in this repo (`.claude/agents`, `.claude/skills`, `knowledge/`, `docs/agent-brains.md`); no separate repo | Assignment steps 6–9 and hand-in list [S44] |
 | D11 | Each assignment step lands as a PR to `main`, not a direct push as the assignment shows | CLAUDE.md |
+| D12 | Roster: the assignment's required roles only, with the mobile/PWA expert replaced by a responsive-web expert; no optional extras (decided 2026-12-13, was Q9) | You; see [expert-roster.md](expert-roster.md) |
 
 ## Proposed
 
@@ -48,7 +49,7 @@ Status: **Decided** (rule already set, usually from CLAUDE.md or the brief),
 | Q6 | Vendor-level picking with aliases OK? | Default: yes |
 | Q7 | Role storage: `profiles.role` (simpler) or `user_roles` + JWT hook (matches our supabase-template)? | Default: `profiles.role` |
 | Q8 | Google sign-in needed at launch, or email/password + TOTP first? | Default: both, as briefed; Google adds an OAuth app to manage |
-| Q9 | Roster: the assignment's required roles (doc 06 § 4), with the PWA role swapped for a responsive-web role. Add an accessibility tester or content writer? | Default: required roles + accessibility tester |
+| Q9 | ~~Roster~~ | Resolved: D12 |
 | Q10 | Monthly spend limit for the `kev-radar` workspace (same Console organization as AuditSwarm, new workspace and key). Models are chosen per agent in step 9 | Default: $20/month, auto-reload off |
 | Q11 | Approve caps: Free = 300 credits/month = 20 deploys. Cap at **5/day, 14/month**? | Default: as Beach Day |
 | Q12 | Site-wide compute budget for background jobs (e.g. 180 function-minutes/month ≈ 30 credits)? | Default: 180 min |
