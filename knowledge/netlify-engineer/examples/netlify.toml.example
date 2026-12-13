@@ -1,0 +1,20 @@
+# Worked example: KEV Radar's intended netlify.toml once functions exist (step 11+).
+# Checked with Python tomllib on 2026-12-13 (parses). Not live: the repo's real file is netlify.toml.
+[build]
+  publish = "public"
+  # Free builds for docs/tests-only merges. Paths = everything the build reads or publishes.
+  ignore = '[ -n "$CACHED_COMMIT_REF" ] && git diff --quiet "$CACHED_COMMIT_REF" "$COMMIT_REF" -- public netlify netlify.toml package.json package-lock.json .claude/agents .claude/skills || exit 1'
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+  # Agent prompts are read by functions but never served.
+  included_files = [".claude/agents/*.md", ".claude/skills/**/*.md"]
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; connect-src 'self' https://raw.githubusercontent.com https://PROJECT.supabase.co; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"

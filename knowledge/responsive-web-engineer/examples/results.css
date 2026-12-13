@@ -1,0 +1,23 @@
+/* Mobile first: one column of cards. Wider screens get a grid row per entry. */
+:root { --bar-h: 3.5rem; font-family: system-ui, sans-serif; line-height: 1.5; }
+* { box-sizing: border-box; }
+html { scroll-padding-top: calc(var(--bar-h) + 0.5rem); } /* WCAG 2.4.11 */
+body { margin: 0; }
+.bar { position: sticky; top: 0; min-height: var(--bar-h); display: flex; flex-wrap: wrap;
+  align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0 1rem; background: #fff; border-bottom: 1px solid #ccc; }
+.bar h1 { font-size: 1.25rem; margin: 0; }
+button, a { min-height: 44px; min-width: 44px; } /* well above WCAG 2.5.8's 24 px */
+button { font: inherit; padding: 0 1rem; }
+a { display: inline-flex; align-items: center; }
+main { padding: 1rem; max-width: 72rem; margin: 0 auto; }
+.results { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+.card { border: 1px solid #ccc; border-radius: 0.75rem; padding: 0.75rem 1rem; overflow-wrap: anywhere; } /* WCAG 1.4.10 */
+.card h2 { font-size: 1.125rem; margin: 0; }
+.card p { margin: 0.25rem 0; }
+.badge { display: inline-block; border: 1px solid currentColor; border-radius: 1rem; padding: 0 0.5rem; font-size: 0.875rem; }
+.ransom { color: #8a1c1c; }
+@media (min-width: 48rem) {
+  .card { display: grid; grid-template-columns: 11rem 14rem 1fr; grid-template-areas: "id product action" "id badges action"; column-gap: 1rem; }
+  .card h2 { grid-area: id; } .product { grid-area: product; } .badges { grid-area: badges; } .action { grid-area: action; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
