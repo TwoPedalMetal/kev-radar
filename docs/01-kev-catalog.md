@@ -103,7 +103,7 @@ added with BOD 26-04 (§4). All 136 entries with `Yes` were added on or after
   small alias table ("Chrome" → Google products containing "Chrom").
 - **Due dates are almost all in the past.** On 2026-12-13 only 9 of 1,826
   entries have `dueDate` today or later (1 of 395 Microsoft entries). Ranking
-  "by due date" shows a list that is nearly all overdue. See decision Q3 in
+  "by due date" shows a list that is nearly all overdue. See decision D28 in
   [decision-log.md](decision-log.md).
 - Gap between `dateAdded` and `dueDate`: for entries added before 2026-06-10
   it is mostly 21 days (1,025), 14 (254) or about 6 months (238). For the 209
@@ -178,8 +178,8 @@ Each entry already includes an NVD link in `notes` [S1]. The cisa.gov catalog
 page links each CVE to `https://www.cve.org/CVERecord?id=<CVE ID>` (seen in
 search results for the catalog page, 2026-12-13) [S8]. Build the link from
 `cveID` (validated against the schema pattern) rather than from `notes`, so no
-upstream URL is ever placed in an `href` unchecked. Decision Q4 picks cve.org
-or nvd.nist.gov.
+upstream URL is ever placed in an `href` unchecked. Decision D28 picks cve.org,
+with NVD as a second link.
 
 ## 6. Security notes for the front end
 

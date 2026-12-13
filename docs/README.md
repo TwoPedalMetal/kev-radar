@@ -1,6 +1,7 @@
 # KEV Radar — research (step 5)
 
-Researched 2026-12-13. Research only: no app code yet. Each document cites
+Researched 2026-12-13. The first app code is the KEV data layer,
+`public/js/kev.mjs` (D20); no page uses it yet. Each document cites
 its sources inline as `[S#]` (listed in [sources.md](sources.md)) and marks
 anything not confirmed in an official source **[UNVERIFIED]**.
 
@@ -47,7 +48,7 @@ a How it works page and a Resources page.
    anyway [S4].
 2. **Nearly every due date is in the past**: 9 of 1,826 entries are due on or
    after 2026-12-13 [S1]. Ranking purely by due date shows an "all overdue"
-   list; newest-added first is more useful (decision Q3).
+   list; newest-added first is more useful (decision D28).
 3. **The feed has a field the brief didn't list:** `forensicTriage`
    (Yes/No, BOD 26-04) [S3].
 4. **Product names don't match how people search**: Chrome appears as

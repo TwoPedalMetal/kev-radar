@@ -27,7 +27,7 @@ official source.
   Authentication → Sign In / Providers → "Allow new users to sign up" off.
   "If disabled, only existing users can sign in." Create the super_admin
   account first, then disable sign-ups. Turn them on (role `user`, D16) only
-  after the admin account, MFA and the role check have been tested. **[UNVERIFIED]** whether
+  after the admin account and the role check have been tested (no MFA, D26). **[UNVERIFIED]** whether
   "disable sign-ups" also blocks first-time Google sign-ins; it should, but
   test it with a second Google account before relying on it. The role check
   (§ 4) is the real gate either way.
@@ -99,7 +99,7 @@ anything. Decision Q7.
 | Site URL / Redirect URLs | Exact production URL only (no wildcards) | Stops redirects to other origins |
 | Minimum password length | ≥ 12 | |
 | JWT expiry | Shorter than default, e.g. 600–3600 s | Limits a stolen token's life |
-| MFA (TOTP) | On for the admin **[UNVERIFIED]** that functions can require `aal2` easily: read `aal` from the token payload once `getUser` has accepted the token | Approve can commit code |
+| MFA (TOTP) | Not used: no `aal2` on Approve or job start (D26). TOTP at sign-in is only an option in open question Q8 | Residual risk: a stolen password or session can propose *and* Approve its own changes (up to 3 commits/day, D24) to any allowed file under `public/`, until it is revoked (D26) |
 | Signing keys | Leave the project default | `getUser` doesn't depend on the key type (D19) |
 
 ## 7. CSP and anonymity

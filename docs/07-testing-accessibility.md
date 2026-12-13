@@ -119,6 +119,6 @@ access for the vendor picker and the Approve button.
 | Accessibility | `@axe-core/playwright` + one manual pass | WCAG 2.2 AA | Same |
 | Static checks (existing) | `node --test` | No inline scripts/styles; anonymity of `public/` | Same |
 
-Not in the Netlify build. Whether to also run them in GitHub Actions is
-open (decision Q17): Actions doesn't see Netlify secrets, but a workflow file
-is on the agents' deny list, so you'd add it by hand.
+Not in the Netlify build. They also run in GitHub Actions on PRs and pushes
+to `main` (decision D25): Actions doesn't see Netlify secrets, but a workflow
+file is on the agents' deny list, so you add it by hand at step 12.

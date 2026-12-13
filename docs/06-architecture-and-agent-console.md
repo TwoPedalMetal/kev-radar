@@ -11,11 +11,22 @@ adapted to the stricter ~30 s function cutoff we measured (CLAUDE.md).
 | **Radar** (home) | Anyone | KEV JSON from raw.githubusercontent.com, in the browser | None |
 | **How it works** | Anyone | Static text: what KEV is, what the federal due date means, limits of the app | None |
 | **Resources** | Anyone | Static links: CISA KEV, BOD 26-04, SSVC, vendor advisory pages | None |
-| **Agents** (Agent Console) | Signed-in super_admin only | Chat, proposals, diffs | chat, job start, job status, approve |
+| **Agents** (Agent Console), `public/agents/index.html` at `/agents/` (D29) | Signed-in super_admin only | Chat, proposals, diffs | chat, job start, job status, approve |
 | Sign in | Admin | Supabase Auth (email/password, Google) | None (Supabase direct) |
 
 Responsive (mobile first), no PWA: no manifest install prompt, no service
 worker, no offline mode.
+
+**Agents page files (D29).** Everything the Agents page loads sits in one
+protected set that Approve can never write: `public/agents/**` (the page and
+its own scripts, including its own copies of auth/session and DOM helpers),
+`public/vendor/**` (pinned supabase-js, D22) and `public/js/config.mjs`;
+`public/agents.html` is protected too, so it can't shadow the page (Netlify's
+serving order for `/agents` is **[UNVERIFIED]**). The page imports nothing
+else from `public/js/**`. A test, added with the page, checks that every
+`<script src>`, `import`, `<link href>` (stylesheets, icons, manifest), `<img src>`, and `url(...)`/`@import` in its CSS
+under `public/agents/**` resolves inside that set. Links to the page always
+use `/agents/` with the trailing slash.
 
 ## 2. Radar page behaviour
 
@@ -28,7 +39,7 @@ worker, no offline mode.
 4. Results table/cards for the chosen vendors: CVE (link), vendor/product,
    name, date added, CISA federal due date (with "past" badge), ransomware
    use, forensic triage flag, required action, short description.
-5. Default sort (decision Q3): newest added first, with filters for
+5. Default sort (decision D28): newest added first, with filters for
    "ransomware: Known" and "added in last 30/90 days"; due date as an
    optional sort.
 6. All text through `textContent`; links built from validated values.
@@ -125,7 +136,7 @@ database grows beyond the `profiles` table (D14).
 
 | Threat | Control |
 |---|---|
-| Stolen/forged session token | `getUser` server check and role lookup on every request (D19), short JWT expiry, MFA |
+| Stolen/forged session token | `getUser` server check and role lookup on every request (D19), short JWT expiry; no MFA (D26): path allow-list that excludes `public/agents/**`, `public/agents.html`, `public/vendor/**` and `public/js/config.mjs` (D23, D29), server-side diff, `force: false` commit, Approve caps (D24). Residual risk: a stolen password or session can propose *and* Approve its own changes, up to 3 commits/day, to any allowed file under `public/`, until it is revoked. The Agents page itself can't be rewritten (D29), but all pages share one origin: an approved change to any other allowed page or script under `public/` (e.g. a Radar or Account script) can read the Supabase session from `localStorage` when the admin visits those pages, and a service worker registered from an allowed script could take over `/agents/` until the CSP sets `worker-src 'none'` (open follow-up). D29 narrows the hole, it doesn't close same-origin session theft; human diff review stays the main control |
 | Someone else signs up | Sign-ups off until the admin setup is tested (D18); new accounts get role `user`; role check is the real gate |
 | Secrets read by a preview build | Previews and branch deploys off; secrets production-only; production-context check in code |
 | Agent writes a malicious function or workflow | Path deny-list (`netlify/**`, `.github/**`, config files); no Workflows permission on the token; human Approve |
