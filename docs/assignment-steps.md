@@ -1,0 +1,289 @@
+# Assignment steps: what's left and how to do each one
+
+This is our own summary of the course assignment "Build Any App With Your Own
+AI Agent Team" (steps 1–16) [S44], adapted to KEV Radar. It exists so every new
+Claude Code session knows the remaining steps without the course page. The
+course's example app is Beach Day (github.com/fenago/BeachDay) [S45]; where it
+differs from KEV Radar, this file says what we do instead.
+
+**How we differ from the course, everywhere:**
+- KEV Radar is a responsive web app, **not a PWA**: no install prompt, service worker or offline mode (D1).
+- Changes land as PRs, not pushes to `main` (D11). While Netlify isn't
+  connected, merges are free, and Claude may merge its own PRs once `npm test`
+  passes. Once Netlify is connected, every merge to `main` is a 15-credit
+  production deploy, so batch merges (CLAUDE.md, "Netlify").
+- Deploy Previews and branch deploys are off for this project, because on the
+  Free plan a preview could read the secrets (D6). Test locally with fakes.
+- Agents have video-game-character names (docs/agent-brains.md). The course's
+  names (Rowan, Vera, Kai…) don't apply.
+- Extra feature beyond the course: the exposure checklist and saved vendor
+  lists (docs/08-exposure-checklist.md, D15), with Samus (vulnerability-analyst).
+
+## Status
+
+| Step | What | Status |
+|---|---|---|
+| 1–4 | Technique, idea + API, repo, open in Claude Code | Done |
+| 5 | Research from official docs → `docs/01–07` | Done (PR #1) |
+| 6 | Decide the roles → `docs/expert-roster.md` | Done (PR #2) |
+| 7 | Agents and skills → `.claude/agents`, `.claude/skills` | Done (PR #3) |
+| — | Exposure checklist design → `docs/08` | Done (PR #4) |
+| 8 | Knowledge folders → `knowledge/<agent>/` | Done (PR #5) |
+| 9 | Brains and personalities → `docs/agent-brains.md` | Done (PR #6) |
+| 10 | Interview the experts | **Next** (new session) |
+| 11 | Login: Supabase email/password + Google, one super admin | To do |
+| 12 | Orchestrator builds the app | To do |
+| 13 | Deploy on Netlify, add keys | To do |
+| 14 | Test on phone and desktop | To do |
+| 15 | Change the live app from the Agents page | To do |
+| 16 | Hand in | To do |
+
+Update this table as steps finish.
+
+---
+
+## Step 10: Talk to your agents before you build
+
+**Goal:** ask the key experts hard questions while problems are still cheap to
+fix. Each expert answers and ends with the decisions it needs from you.
+Nothing is built and no files change.
+
+**Why a new session:** agents created or edited during a session may not
+load until the next one. Start a new Claude Code session on this repo. Typing
+`@agent-` shows the agent list. Check that the names match docs/agent-brains.md.
+
+**Interviews** (one at a time, same chat, each says "Don't change any files"):
+1. `@agent-software-architect` (Gordon): a text diagram of the whole system
+   (browser, KEV feed, Supabase Auth + `saved_stacks`, Netlify Functions +
+   Blobs, Claude API, GitHub, Netlify redeploy), the folders and files to
+   create, the three biggest risks and how to reduce each.
+2. `@agent-kev-data-integrator` (Lara): fetch the live feed. Show the URL and
+   headers, sample entries, how vendor picking and aliases work, and how due
+   dates and ransomware use are worded for a small business.
+3. `@agent-security-engineer` (Snake): how strangers are stopped from changing
+   the app or spending API credits (public sign-up is on). Rules in order of
+   importance, every environment variable and where it is set, and the things
+   only you can do by hand.
+4. `@agent-responsive-web-engineer` (Faith): the checklist for a small phone
+   and a desktop with a 1.9 MB feed, and the most common mistake.
+   (Replaces the course's "will it install on my phone?" PWA interview.)
+5. Optional, `@agent-vulnerability-analyst` (Samus): write the exposure
+   questions for one real KEV entry with sources and confidence, and say what
+   it needs (web access, Q20) to cover a whole vendor.
+
+**Hand-in:** take **screenshots of each question and answer** (needed in step 16).
+
+**Done when:** every expert has answered, and you have a list of their
+decisions to answer in step 11. Open questions already on record are
+docs/decision-log.md Q1–Q8, Q10–Q15, Q17, Q19–Q22.
+
+---
+
+## Step 11: Add login: email, Google and one super admin
+
+**Goal:** only you can use the agents. Anyone may create an account (D16),
+but only the `super_admin` role can open the Agents page, chat, or Approve.
+
+**Part A: one message to the orchestrator.** Answer the step 10 decisions
+at the top, then ask for:
+- Supabase Auth with email/password (sign up, log in, log out, forgot
+  password) and Continue with Google (`signInWithOAuth`, provider `google`).
+- A `profiles` table linked to `auth.users` with `role` (default `user`), RLS
+  so people read only their own row and can never change their role.
+- The `saved_stacks` table with owner-only RLS (docs/08 § 5).
+- Every Netlify Function checks the Supabase access token and the role on
+  every request. Only the project URL and publishable key are used, never the
+  secret key.
+- agent-builder adds `supabase-auth-engineer` and `backend-engineer` (D17),
+  each with skills, a knowledge folder with sourced notes and tested examples,
+  a game-character name, and a row in docs/agent-brains.md.
+- Update the roster, decision log, security docs and build plan. Run
+  independent experts in parallel. Don't build the app yet.
+
+Expected output: SQL migrations in `supabase/migrations/`, a
+`supabase/manual/promote-super-admin.sql` script, the new agents, and updated
+docs, merged as a PR.
+
+**Part B: setup you do by hand (about 15 minutes, once).** Claude can't do
+these; never paste secrets into a chat.
+
+Supabase (supabase.com dashboard):
+1. New project: name it (nothing personal), generate a database password and
+   keep it in your password manager, enable "automatic RLS on new tables".
+2. SQL Editor: paste and run the migration file(s) the team wrote. Expect
+   "Success. No rows returned."
+3. Authentication → URL Configuration: Site URL = your Netlify address (after
+   step 13; until then leave the default). Redirect URLs:
+   `https://<your-site>.netlify.app/**` and `http://localhost:8888/**`.
+4. Authentication → Sign In / Providers → Google: copy the **Callback URL**.
+5. Authentication → Sign In / Providers → Email: keep "Confirm email" on.
+6. Run the Security Advisor after each migration (CLAUDE.md).
+
+Google Cloud (console.cloud.google.com):
+1. Create a project, then Google Auth Platform → Get started: app name,
+   support email, audience **External**, agree, Create.
+   **Anonymity:** the consent screen shows the app name and support email to
+   anyone who signs in with Google. Use a non-personal address (for example a
+   separate Gmail made for this project) if the site must stay anonymous.
+2. Clients → Create client → Web application. Authorised JavaScript origins:
+   your Netlify address and `http://localhost:8888`. Authorised redirect URI:
+   the Supabase Callback URL. Create.
+3. Back in Supabase's Google provider: enable it, paste the Client ID and
+   Client secret, Save. The client secret goes only into Supabase.
+4. Audience → Test users: add the Google account you'll sign in with. While
+   the app is in "Testing", only listed users can use Google sign-in. Email
+   sign-up works for everyone else.
+
+**Done when:** the PR is merged, the migrations ran without errors, and Google
+is enabled in Supabase.
+
+---
+
+## Step 12: Ask the orchestrator to build it
+
+**Goal:** one request; the orchestrator plans waves, runs ready experts in
+parallel, has them review each other, and produces a deploy-ready app.
+
+**The request** (to `@agent-orchestrator`). Adapt the course's prompt to KEV Radar:
+1. **The Radar:**
+   - vendor/product picker with saved lists (localStorage for visitors,
+     `saved_stacks` when signed in and opted in);
+   - KEV results with required action, ransomware use, CISA federal due date
+     wording and a CVE link;
+   - the exposure checklist (Tier 1 product questions; Tier 2 files where they
+     exist);
+   - responsive from 320 px to desktop; no PWA.
+2. **The Agents page:**
+   - lists every agent from `.claude/agents` with its name, model, personality
+     and knowledge;
+   - chat with any agent through a Netlify Function, using that agent's own
+     prompt, knowledge and model;
+   - long turns run as background jobs;
+   - proposals are shown as a diff and committed to GitHub only on Approve
+     (one atomic commit), which triggers a Netlify redeploy;
+   - super_admin only;
+   - `ANTHROPIC_API_KEY` and `GITHUB_TOKEN` only in Netlify environment variables.
+3. **Other pages:**
+   - How it works;
+   - Resources: every link the project relies on (official docs, the GitHub
+     repo, CISA KEV, the API directory if used);
+   - both linked in the header or footer.
+4. **Ownership:** Aloy and Zelda own the look and flow. Samus writes the
+   first batch of Tier 2 exposure questions for the vendors you pick (Q22).
+5. **Testing:** QA tests in a real browser with mocked network: phone and
+   desktop layouts, axe accessibility, and the Approve flow against a fake
+   GitHub and fake Supabase.
+6. **Delivery:**
+   - `netlify.toml` (functions, `included_files`, CSP with the KEV feed and
+     Supabase hosts, the `ignore` rule);
+   - run it locally to prove it works (`netlify build --offline`; see
+     CLAUDE.md for session quirks);
+   - a README with deploy steps and every environment variable;
+   - merge to main.
+7. **Report:** which expert did what, which ran in parallel, and where they
+   handed work to each other.
+
+The build order in docs/06 § 6 suggests the Radar first (no secrets, no
+functions), then the Agents page. Doing it as two stacked PRs is fine.
+
+**Done when:** main has `public/`, `netlify/functions/`, `supabase/migrations/`,
+tests passing, and a README listing every environment variable.
+
+---
+
+## Step 13: Deploy on Netlify and add your keys
+
+**Goal:** Netlify builds from GitHub. Secret keys live only in Netlify.
+From here on, **every merge to main costs 15 of 300 monthly credits**.
+
+1. Give the Netlify GitHub App access to this repo (GitHub → Settings →
+   Applications → Netlify → Configure).
+2. Make sure the CSP's Supabase host is the real project URL, not a
+   placeholder. Ask the orchestrator if it isn't.
+3. Netlify → Add new project → Import from Git → GitHub → this repo. Use a
+   project name with nothing personal in it. `netlify.toml` fills in the build
+   settings. Importing publishes main straight away.
+4. Project configuration → Environment variables:
+   - `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` (Supabase → Settings → API
+     Keys; starts with `sb_publishable_`). Public by design.
+   - `ANTHROPIC_API_KEY`: from console.anthropic.com, in a **separate
+     workspace for KEV Radar with a monthly spend limit and auto-reload off**.
+     Tick "Contains secret values"; production context only.
+   - `GITHUB_TOKEN`: github.com/settings/personal-access-tokens/new.
+     Fine-grained, only this repo, Contents: Read and write, no Workflows
+     permission, expiry 90 days. Mark it secret; production context only.
+   - Any others the README lists (for example caps or the super-admin settings).
+5. **Turn off Deploy Previews and branch deploys** (Project configuration →
+   Build & deploy → Branches and deploy contexts) before any PR is opened
+   against the connected site (D6).
+6. Disable the Netlify Drawer (Project configuration → Developer settings →
+   Continuous deployment → Collaboration tools). Our CSP blocks it.
+7. Deploys → Trigger deploy (or Retry deploy), so the functions pick up the keys.
+8. Decide whether to make the project public ("Make public" on the project
+   overview). Until then, every visitor needs a Netlify login.
+9. In Supabase, set the Site URL to the Netlify address (step 11, Part B, item 3).
+
+**Never paste a key into a chat, prompt or code.** If one leaks, revoke it and
+make a new one.
+
+**Done when:** the site loads at its Netlify address and the deploy log shows
+the functions deployed.
+
+---
+
+## Step 14: Test it on your phone and desktop
+
+**Goal:** the live app works for real users. (The course's install and offline
+checks don't apply: KEV Radar is not a PWA.)
+
+1. On a phone and a desktop, open the site:
+   - pick a few vendors;
+   - check the results, links and wording;
+   - run the exposure checklist;
+   - sign up with email;
+   - save a list, reload, and see it come back.
+2. Continue with Google works for your test-user account.
+3. A normal account opening the Agents page sees "no access".
+4. Phone layout: no sideways scrolling; the buttons are easy to tap.
+5. Optional: on iPhone, Safari → Share → Add to Home Screen gives a shortcut.
+   It's a bookmark, not an installed app.
+
+**Done when:** all of the above work. Report problems to the orchestrator in
+a Claude Code session (each fix is a PR and a deploy, so batch them).
+
+---
+
+## Step 15: Change your live app by talking to your agents
+
+**Goal:** the loop the course is about: chat → diff → Approve → commit → redeploy.
+
+1. **Make yourself super admin (once):** sign in on the live site; the
+   Agents page says "no access". In Supabase → SQL Editor, run
+   `supabase/manual/promote-super-admin.sql`: first look up your account,
+   then promote it. Reload the Agents page; every agent appears with its
+   name, model and personality.
+2. Ask an agent for a small change. For example, ask Lara: "Add a filter
+   that shows only entries CISA marks as used in ransomware." Or ask Zelda to
+   reword an empty state.
+3. Review the diff and click Approve. GitHub gets one commit; Netlify
+   redeploys (15 credits). Check the change is live.
+
+**Hand-in:** take **screenshots of the chat, the diff and the live result**.
+
+**Cost reminder:** each chat turn costs Claude API credit (about $0.07–$0.14,
+docs/agent-brains.md) and each Approve costs a deploy.
+
+---
+
+## Step 16: Hand in
+
+The course asks for:
+1. The live Netlify URL (the project must be public, see step 13 item 8).
+2. The GitHub repo containing `docs/`, `.claude/agents`, `.claude/skills`,
+   `knowledge/` and `docs/agent-brains.md`. It is private: either invite the
+   reviewer (Settings → Collaborators) or make it public. Before making it
+   public, check the history for secrets and anything personal (CLAUDE.md).
+3. Screenshots of your step 10 questions and one step 15 change.
+
+Step 16 in the course also suggests repeating the process with a new idea.
+For that, start from the TwoPedalMetal/claude-template repo.

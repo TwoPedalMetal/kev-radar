@@ -199,6 +199,8 @@ them up over time.
 - This repo has a team of Claude Code subagents in `.claude/agents/`, with
   shared skills in `.claude/skills/`. Roster, skills and review gates:
   `docs/expert-roster.md`. Product and architecture: `docs/README.md`.
+- Course progress and the remaining steps (10–16, with manual setup):
+  `docs/assignment-steps.md`. Update its status table as steps finish.
 - Talk to the team through `@agent-orchestrator`. It plans work in waves and
   runs every expert whose inputs are ready **in parallel**; it waits only when
   one expert needs another's output.
