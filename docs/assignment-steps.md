@@ -30,7 +30,7 @@ differs from KEV Radar, this file says what we do instead.
 | — | Exposure checklist design → `docs/08` | Done (PR #4) |
 | 8 | Knowledge folders → `knowledge/<agent>/` | Done (PR #5) |
 | 9 | Brains and personalities → `docs/agent-brains.md` | Done (PR #6) |
-| 10 | Interview the experts | **Next** (new session) |
+| 10 | Interview the experts | **In progress** (Gordon done) |
 | 11 | Login: Supabase email/password + Google, one super admin | To do |
 | 12 | Orchestrator builds the app | To do |
 | 13 | Deploy on Netlify, add keys | To do |
@@ -45,9 +45,10 @@ Update this table as steps finish.
 Everything the course needs from you by hand, in order. Tick items off
 here (edit this file, or tell Claude) as you go. Claude can't do these.
 
-- [ ] **Step 10:** screenshot each interview question and its full answer
-      (Gordon, Lara, Snake, Faith; Samus if you run her). Prompts and tips:
-      [step-10-interviews.md](step-10-interviews.md).
+- [ ] **Step 10:** screenshot each interview question and its full answer in
+      the **Claude Code session** (the app's Agents page doesn't exist until
+      step 12). Gordon done; Lara, Snake and Faith to go; Samus if you run
+      her. Prompts and tips: [step-10-interviews.md](step-10-interviews.md).
 - [ ] **Step 10:** list the decisions the experts asked for (answered in step 11).
 - [ ] **Step 11:** Supabase and Google setup by hand (Part B below).
 - [ ] **Step 13:** connect Netlify, add the keys, turn off Deploy Previews,
@@ -57,15 +58,16 @@ here (edit this file, or tell Claude) as you go. Claude can't do these.
 - [ ] **Step 14:** test on a phone and a desktop (screenshots optional, but
       useful if something needs reporting).
 - [ ] **Step 15:** screenshot the agent chat, the diff and the live result
-      after Approve.
+      after Approve, this time on the **live app's Agents page**.
 - [ ] **Step 16:** check the repo history for secrets and anything personal,
       then invite the reviewer or make the repo public.
-- [ ] **Step 16:** submit the live URL, the repo link and the step 10 and
-      step 15 screenshots.
-- [ ] **Step 16:** check the course page's hand-in section once for anything
-      this summary misses (for example a write-up or a video). This list
-      comes from our summary of the course page [S44], which sessions can't
-      read directly.
+- [ ] **Step 16:** submit the live URL in Canvas. It is Canvas's only field
+      ("Submitting: a website url").
+- [ ] **Step 16:** ask the instructor how to deliver the repo and the step 10
+      and step 15 screenshots. The guide's hand-in lists them, but Canvas has
+      no field for them. Options: invite them as a collaborator, make the repo
+      public, or add the screenshots to `docs/hand-in/` (outside `public/`,
+      so never deployed).
 - [ ] **Every screenshot:** no email address, key, account name or other
       detail that identifies you.
 
@@ -101,7 +103,9 @@ Copy-paste prompts and screenshot tips: [step-10-interviews.md](step-10-intervie
    questions for one real KEV entry with sources and confidence, and say what
    it needs (web access, Q20) to cover a whole vendor.
 
-**Hand-in:** take **screenshots of each question and answer** (needed in step 16).
+**Hand-in:** take **screenshots of each question and answer** in the Claude
+Code session (needed in step 16). The guide's own step 10 examples are Claude
+Code screenshots; only step 15 is screenshotted in the app.
 
 **Done when:** every expert has answered, and you have a list of their
 decisions to answer in step 11. Open questions already on record are
@@ -317,7 +321,10 @@ docs/agent-brains.md) and each Approve costs a deploy.
 
 ## Step 16: Hand in
 
-The course asks for:
+The guide's "What to hand in" asks for the three items below. We checked
+this against a saved copy of the full guide on 2026-12-13; it asks for
+nothing else, such as a write-up or a video. Canvas itself only collects
+item 1, the URL, so ask the instructor how they want items 2 and 3.
 1. The live Netlify URL (the project must be public, see step 13 item 8).
 2. The GitHub repo containing `docs/`, `.claude/agents`, `.claude/skills`,
    `knowledge/` and `docs/agent-brains.md`. It is private: either invite the
