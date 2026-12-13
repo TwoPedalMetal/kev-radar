@@ -30,8 +30,8 @@ differs from KEV Radar, this file says what we do instead.
 | — | Exposure checklist design → `docs/08` | Done (PR #4) |
 | 8 | Knowledge folders → `knowledge/<agent>/` | Done (PR #5) |
 | 9 | Brains and personalities → `docs/agent-brains.md` | Done (PR #6) |
-| 10 | Interview the experts | **In progress** (Gordon done) |
-| 11 | Login: Supabase email/password + Google, one super admin | To do |
+| 10 | Interview the experts | **Interviews done** (Gordon, Lara, Snake, Faith); screenshots to take |
+| 11 | Login: Supabase email/password + Google, one super admin | **In progress** (setup by hand mostly done, see below; Part A to do) |
 | 12 | Orchestrator builds the app | To do |
 | 13 | Deploy on Netlify, add keys | To do |
 | 14 | Test on phone and desktop | To do |
@@ -47,15 +47,18 @@ here (edit this file, or tell Claude) as you go. Claude can't do these.
 
 - [ ] **Step 10:** screenshot each interview question and its full answer in
       the **Claude Code session** (the app's Agents page doesn't exist until
-      step 12). Gordon done; Lara, Snake and Faith to go; Samus if you run
-      her. Prompts and tips: [step-10-interviews.md](step-10-interviews.md).
-- [ ] **Step 10:** list the decisions the experts asked for (answered in step 11).
+      step 12). All four answered on 2026-12-13 (Gordon, Lara, Snake,
+      Faith); Samus is optional. Prompts and tips:
+      [step-10-interviews.md](step-10-interviews.md).
+- [x] **Step 10:** list the decisions the experts asked for. Answered on
+      2026-12-13 and recorded as D22–D57; only Q15 is still open.
 - [x] **Q10 (D38):** Anthropic workspace spend limit $20/month, auto-reload
       off. Done by you in the Claude Console.
 - [ ] **Step 11:** Supabase and Google setup by hand (Part B below), including
       JWT expiry 900 s with reuse detection (D33), exact redirect URLs (D39),
       the sign-up trigger check (D44) and Google 2-step verification on the
-      admin's Google account (D34).
+      admin's Google account (D34). Mostly done; see "Setup done by hand"
+      below for what is left.
 - [ ] **Step 12:** add the GitHub Actions workflow that runs `npm test` on
       PRs and pushes to `main` (D25; agents can't edit `.github/`), with
       read-only permissions (D40), and the branch ruleset on `main` (D26).
@@ -87,6 +90,53 @@ here (edit this file, or tell Claude) as you go. Claude can't do these.
       Anthropic key, delete the Netlify site and the Supabase project.
 - [ ] **Every screenshot:** no email address, key, account name or other
       detail that identifies you.
+
+---
+
+## Setup done by hand (logged 2026-12-13)
+
+Done outside the repo. No keys, IDs or account names are recorded here.
+
+**Google sign-in (step 11, D34)**
+- [x] Admin Google account: a university-managed Google Workspace account,
+      with organisation SSO and MFA enforced (this serves as the D34
+      2-step verification).
+- [x] Google Cloud project `kev-radar`, Google Auth Platform: audience
+      External, publishing status **Testing**, admin account added as a test
+      user.
+- [x] Web OAuth client: JavaScript origin `http://localhost:8888` plus the
+      Supabase callback URL as redirect URI. Client ID and secret are only in
+      Supabase.
+- [x] Live Google sign-in tested: the Workspace did not block it, and it
+      created the Google-only admin user in Supabase. The admin's user id is
+      saved by the owner for `SUPER_ADMIN_USER_ID` (step 13).
+- [ ] Step 13: add the Netlify address as a JavaScript origin.
+
+**Supabase project `kev-radar` (step 11, Part B)**
+- [x] Project created: default Postgres, Data API on, "Enable RLS on new
+      tables automatically" on, GitHub integration off.
+- [x] "Allow new users to sign up" off (D18); Email provider on with
+      "Confirm email" on (D42); manual identity linking off (D34).
+- [x] JWT expiry 900 s; refresh-token reuse detection on (D33).
+- [x] Project URL and publishable key noted for Netlify. The secret key is
+      not used (D44).
+- [ ] Site URL still the default `http://localhost:3000`. At step 13, set it
+      to the Netlify address, with exact redirect URLs and no `**` (D39).
+- [ ] Migrations, the sign-up trigger check, promoting the admin with
+      `promote-super-admin.sql`, and Security Advisor: after Part A writes
+      the SQL.
+- [ ] Test that a second, new Google account is refused while sign-ups are
+      off (D18, [UNVERIFIED]).
+
+**GitHub and Netlify**
+- [x] Repo Settings → Actions → Workflow permissions: read-only, and "Allow
+      GitHub Actions to create and approve pull requests" off (D40).
+- [x] Netlify GitHub App has access to the repo. Netlify isn't connected yet
+      (step 13).
+- [ ] Step 12: the CI workflow file and the `main` ruleset (D25, D26).
+
+**Anthropic**
+- [x] Workspace, API key and $20/month spend limit with auto-reload off (D38).
 
 ---
 
