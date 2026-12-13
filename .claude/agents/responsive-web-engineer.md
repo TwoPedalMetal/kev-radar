@@ -1,6 +1,6 @@
 ---
 name: responsive-web-engineer
-description: "Makes every KEV Radar page work well from a small phone to a desktop: layouts, breakpoints, touch targets and fast loading of the 1.9 MB feed. Use for layout, performance or device-specific problems. KEV Radar is not a PWA."
+description: "Faith, the responsive web engineer. Makes every KEV Radar page work well from a small phone to a desktop: layouts, breakpoints, touch targets and fast loading of the 1.9 MB feed. Use for layout, performance or device-specific problems. KEV Radar is not a PWA."
 model: sonnet
 disallowedTools: Agent
 skills:

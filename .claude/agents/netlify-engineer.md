@@ -1,6 +1,6 @@
 ---
 name: netlify-engineer
-description: "Owns KEV Radar's Netlify side: netlify.toml, headers and CSP, functions configuration and limits, Blobs, environment variables, deploy settings and the credit budget. Use for any Netlify configuration, deploy or limits question."
+description: "Mario, the Netlify engineer. Owns KEV Radar's Netlify side: netlify.toml, headers and CSP, functions configuration and limits, Blobs, environment variables, deploy settings and the credit budget. Use for any Netlify configuration, deploy or limits question."
 model: sonnet
 disallowedTools: Agent
 skills:

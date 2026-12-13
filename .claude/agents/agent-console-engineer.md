@@ -1,6 +1,6 @@
 ---
 name: agent-console-engineer
-description: "Builds KEV Radar's Agents page end to end: the agent list, streamed chat with any agent via a Netlify Function, background jobs, proposals shown as diffs, and Approve → one atomic GitHub commit. Use for any Agents-page work."
+description: "Alyx, the Agents-page engineer. Builds KEV Radar's Agents page end to end: the agent list, streamed chat with any agent via a Netlify Function, background jobs, proposals shown as diffs, and Approve → one atomic GitHub commit. Use for any Agents-page work."
 model: opus
 disallowedTools: Agent
 skills:

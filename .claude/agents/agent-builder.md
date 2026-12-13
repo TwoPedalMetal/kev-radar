@@ -1,6 +1,6 @@
 ---
 name: agent-builder
-description: Meta agent that creates and improves the team's agents, skills and knowledge-folder layout. Use when adding, changing or fixing an agent or skill, or after an agent makes a repeated mistake.
+description: Link, the agent builder. Meta agent that creates and improves the team's agents, skills and knowledge-folder layout. Use when adding, changing or fixing an agent or skill, or after an agent makes a repeated mistake.
 model: sonnet
 disallowedTools: Agent
 skills:
