@@ -1,0 +1,79 @@
+# 04 — GitHub REST API: committing an approved change
+
+Researched 2026-12-13 from docs.github.com. Source IDs in
+[sources.md](sources.md).
+
+## 1. Token: fine-grained personal access token [S33]
+
+- A fine-grained PAT has a single resource owner and can be limited to
+  **"Only select repositories"** (here: just `kev-radar`).
+- Give it only **Repository permissions → Contents: Read and write**
+  (Metadata: read is added automatically). Do **not** grant *Workflows*: then
+  the token can't change `.github/workflows/`, which GitHub requires that
+  separate permission for [S31].
+- Set an expiration (e.g. 90 days). Fine-grained tokens can be created
+  without expiry unless an org policy forbids it [S33]; don't.
+- Fine-grained tokens always have read access to all public repositories
+  [S33]; harmless here.
+- Unused tokens are deleted automatically after a year [S33].
+- Store it as `GITHUB_TOKEN` in Netlify, production context only, marked
+  secret. Use it only in the Approve function (and read-only tools).
+
+Security note: a token with Contents: write can push any file to the repo,
+including `netlify/functions/*`, which run with all our secrets. So the path
+deny list (§ 4) is a real security control, not a nicety, and the branch
+ruleset on `main` should block force pushes and deletion.
+
+## 2. API version header [S32]
+
+Send `X-GitHub-Api-Version: 2026-03-10` (current). Without the header GitHub
+uses `2022-11-28`, which stays supported until 2028-03-10 [S32]. Also send
+`Accept: application/vnd.github+json` and `Authorization: Bearer <token>`.
+
+## 3. Two ways to commit
+
+### a) Contents API: one file per commit [S31]
+
+`PUT /repos/{owner}/{repo}/contents/{path}` with `message`, base64
+`content`, and the current blob `sha` when updating. Each call is a separate
+commit (and a separate Netlify deploy). Calls in parallel on the same repo
+conflict; the docs say to make them serially [S31]. Fine for one-file
+changes only.
+
+### b) Git Database API: one atomic commit for many files [S34]
+
+1. `GET /repos/{o}/{r}/git/ref/heads/main` → current commit SHA.
+2. `GET /repos/{o}/{r}/git/commits/{sha}` → its tree SHA.
+3. `POST /repos/{o}/{r}/git/trees` with `base_tree` = that tree and a `tree`
+   array of `{path, mode: "100644", type: "blob", content}`; `sha: null`
+   deletes a path [S34].
+4. `POST /repos/{o}/{r}/git/commits` with `message`, `tree`, `parents: [sha]`.
+5. `PATCH /repos/{o}/{r}/git/refs/heads/main` with the new SHA and
+   `force: false`. If `main` moved since step 1 this fails instead of
+   overwriting someone else's commit.
+
+All need Contents: write [S34]. **Recommendation: use (b).** One proposal =
+one commit = one deploy (15 credits), and a failure part-way leaves `main`
+untouched.
+
+## 4. Approve-time checks (our code, not GitHub's)
+
+1. Caller is the super_admin (fresh check, see [05](05-supabase-auth.md)).
+2. Proposal id is well-formed and exists in Blobs; it hasn't been approved
+   already (compare-and-swap on its status).
+3. `main` hasn't moved since the diff was shown (base SHA stored with the
+   proposal); if it has, ask for a refresh.
+4. Every path passes the allow-list (`public/**`, `docs/**`, `test/**`,
+   `README.md`) and none hits the deny-list (`netlify/**`, `netlify.toml`,
+   `.github/**`, `package*.json`, `.npmrc`, `CLAUDE.md`, any `_headers` /
+   `_redirects`). Reject `..`, absolute paths, and symlink modes.
+5. Size caps per file and per proposal.
+6. Approve counters (per day, per month) under the Netlify credit budget.
+7. Commit message names the proposal id; no personal details.
+
+## 5. Things to set on the repo
+
+- Branch ruleset on `main`: block force pushes and deletions (works on
+  private repos on the Free plan **[UNVERIFIED]**: rulesets on private repos
+  may need GitHub Pro; check Settings → Rules when we get there).
+- "Automatically delete head branches" on (CLAUDE.md setup step).
