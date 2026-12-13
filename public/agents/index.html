@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agents · KEV Radar</title>
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <!-- D29: every subresource comes from public/agents/**, public/vendor/** or public/js/config.mjs. -->
+  <link rel="stylesheet" href="/agents/css/tokens.css">
+  <link rel="stylesheet" href="/agents/css/components.css">
+  <link rel="stylesheet" href="/agents/css/layout.css">
+  <link rel="stylesheet" href="/agents/css/agents.css">
+  <script src="/vendor/supabase-js-2.119.2/supabase.js"></script>
+  <script type="module" src="/agents/agents.mjs"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="site-header">
+    <div class="site-header__inner">
+      <a class="brand" href="/">KEV Radar</a>
+      <nav class="site-nav" aria-label="Main">
+        <ul>
+          <li><a href="/">Radar</a></li>
+          <li><a href="/how-it-works/">How it works</a></li>
+          <li><a href="/resources/">Resources</a></li>
+          <li><a href="/account/">Account</a></li>
+        </ul>
+      </nav>
+      <button class="btn btn--secondary" id="btn-signout" type="button" hidden>Sign out</button>
+    </div>
+  </header>
+
+  <main id="main" class="page" tabindex="-1">
+    <h1 id="heading" tabindex="-1">Agents</h1>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+    <div class="alert alert--error" id="alert" role="alert" tabindex="-1" hidden>
+      <p id="alert-text"></p>
+      <div class="alert__actions" id="alert-actions"></div>
+    </div>
+
+    <section id="view-gate" hidden>
+      <p id="gate-text"></p>
+      <p><a id="gate-link" href="/account/"></a></p>
+    </section>
+
+    <section id="view-list" aria-labelledby="h-list" hidden>
+      <h2 id="h-list" tabindex="-1">Choose an agent</h2>
+      <ul class="card-list agent-list" id="agent-list"></ul>
+    </section>
+
+    <section id="view-chat" class="section" aria-labelledby="h-chat" hidden>
+      <div class="row chat-head">
+        <h2 id="h-chat" tabindex="-1"></h2>
+        <button class="btn btn--secondary" id="btn-back" type="button">All agents</button>
+      </div>
+      <div class="chat-log" id="chat-log" role="log" aria-live="polite" aria-labelledby="h-chat" tabindex="0"></div>
+      <p class="status" id="job-status" role="status" aria-live="polite"></p>
+      <form id="chat-form" novalidate>
+        <div class="field">
+          <label class="field__label" for="message">Message</label>
+          <p class="field__hint" id="message-hint">Enter adds a line. Select Send to send. Send is a quick chat and can't read files. Run in background lets the agent read the repository and propose a change. It uses one of your 15 daily background jobs.</p>
+          <textarea class="input chat-input" id="message" name="message" rows="4" maxlength="8000" aria-describedby="message-hint"></textarea>
+        </div>
+        <div class="row">
+          <button class="btn btn--primary" id="btn-send" type="submit">Send</button>
+          <button class="btn btn--secondary" id="btn-task" type="button">Run in background</button>
+          <button class="btn btn--secondary" id="btn-new" type="button">New conversation</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="view-proposal" class="section" aria-labelledby="h-proposal" hidden>
+      <article class="card">
+        <h2 id="h-proposal" class="card__title" tabindex="-1">Proposed change</h2>
+        <p class="card__text" id="proposal-summary"></p>
+        <p id="proposal-count"></p>
+        <ul id="proposal-files"></ul>
+        <div class="alert alert--error" id="proposal-refused" role="alert" hidden><p id="proposal-refused-text"></p></div>
+        <div id="proposal-diffs"></div>
+        <section id="approve-box" aria-labelledby="h-approve">
+          <h3 id="h-approve">Review and approve</h3>
+          <p id="approve-summary"></p>
+          <p><label class="check"><input id="approve-read" type="checkbox"> I have read the diff</label></p>
+          <div class="row">
+            <button class="btn btn--primary" id="btn-approve" type="button" disabled>Approve and publish</button>
+            <button class="btn btn--secondary" id="btn-reject" type="button">Reject</button>
+          </div>
+        </section>
+        <p class="status" id="approve-status" role="status" aria-live="polite" tabindex="-1"></p>
+        <p id="approve-result" hidden><a id="commit-link" href="/" rel="noopener noreferrer" target="_blank">View the commit</a></p>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

@@ -4,7 +4,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 
 const toml = readFileSync("netlify.toml", "utf8");
 // Uncommented lines only, so the commented [functions] stub can't satisfy a check.
@@ -103,4 +103,64 @@ test("ignore paths include everything that ships and exclude supabase/ and docs"
 // Lara: missing /data/exposure files must be a real 404, never an HTML fallback.
 test("no redirects or rewrites (no SPA fallback)", () => {
   assert.doesNotMatch(live, /^\[\[redirects\]\]/m);
+});
+
+// ---- PR B: functions, build environment and function dependencies ----
+
+// Lines of one [section] of the live (uncommented) file.
+function section(name) {
+  const m = live.match(new RegExp(`^\\[${name.replace(/[.]/g, "\\.")}\\]\\s*$([\\s\\S]*?)(?=^\\[|(?![\\s\\S]))`, "m"));
+  assert.ok(m, `[${name}] missing or commented out`);
+  return m[1];
+}
+
+test("[functions]: directory, esbuild and bundled agent files", () => {
+  const f = section("functions");
+  assert.match(f, /^\s*directory\s*=\s*"netlify\/functions"\s*$/m);
+  assert.match(f, /^\s*node_bundler\s*=\s*"esbuild"\s*$/m);
+  const files = f.match(/included_files\s*=\s*\[([^\]]*)\]/)?.[1].match(/"[^"]+"/g)?.map((s) => s.slice(1, -1));
+  assert.deepEqual(files, [".claude/agents/*.md", ".claude/skills/**/*.md", "knowledge/**/*.md", "knowledge/**/*.mjs", "knowledge/**/*.json"]);
+  for (const p of files) assert.ok(!p.startsWith("public"), "bundled files must stay outside public/");
+});
+
+test("bundled files and ignore rule agree: every included_files root is in the ignore paths", () => {
+  const paths = ignoreLine[1].split(" -- ")[1].replace(/\s*\|\|\s*exit 1$/, "").trim().split(/\s+/);
+  for (const root of [".claude/agents", ".claude/skills", "knowledge"]) assert.ok(paths.includes(root), root);
+});
+
+test("[build.environment]: NODE_ENV=production so the build skips dev dependencies", () => {
+  assert.match(section("build.environment"), /^\s*NODE_ENV\s*=\s*"production"\s*$/m);
+});
+
+test("netlify.toml holds no secrets and no rate-limit rules (those live in function config)", () => {
+  assert.doesNotMatch(live, /ANTHROPIC_API_KEY|GITHUB_TOKEN|JOB_TRIGGER_SECRET|sk-ant-|ghp_|github_pat_/);
+  assert.doesNotMatch(live, /rateLimit|rate_limit/i);
+});
+
+const pkg = JSON.parse(readFileSync("package.json", "utf8"));
+const lock = JSON.parse(readFileSync("package-lock.json", "utf8"));
+const exact = /^\d+\.\d+\.\d+$/;
+
+test("function dependencies are production dependencies with exact versions", () => {
+  for (const name of ["@anthropic-ai/sdk", "@netlify/blobs", "@supabase/supabase-js", "zod"]) {
+    assert.match(pkg.dependencies?.[name] ?? "", exact, `${name} must be an exact version in dependencies`);
+    assert.equal(pkg.devDependencies?.[name], undefined, `${name} must not be a devDependency`);
+  }
+});
+
+test("every dependency and override is pinned exactly, and the lockfile agrees", () => {
+  const pinned = { ...pkg.dependencies, ...pkg.devDependencies, ...pkg.overrides };
+  for (const [name, v] of Object.entries(pinned)) assert.match(v, exact, `${name} not exact: ${v}`);
+  for (const name of Object.keys({ ...pkg.dependencies, ...pkg.devDependencies })) {
+    assert.equal(lock.packages[`node_modules/${name}`]?.version, pkg.dependencies?.[name] ?? pkg.devDependencies[name], `${name} lockfile mismatch`);
+  }
+});
+
+test("supabase-js on the server matches the vendored browser bundle", () => {
+  const vendored = readdirSync("public/vendor").find((d) => /^supabase-js-\d/.test(d));
+  assert.equal(vendored, `supabase-js-${pkg.dependencies["@supabase/supabase-js"]}`);
+});
+
+test(".npmrc keeps ignore-scripts=true", () => {
+  assert.match(readFileSync(".npmrc", "utf8"), /^ignore-scripts=true$/m);
 });

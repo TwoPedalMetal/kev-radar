@@ -27,7 +27,10 @@ serving order for `/agents` is **[UNVERIFIED]**). The page imports nothing
 else from `public/js/**`. A test, added with the page, checks that every
 `<script src>`, `import`, `<link href>` (stylesheets, icons, manifest), `<img src>`, and `url(...)`/`@import` in its CSS
 under `public/agents/**` resolves inside that set. Links to the page always
-use `/agents/` with the trailing slash. The sign-in callback page,
+use `/agents/` with the trailing slash. The page's CSS in
+`public/agents/css/` is a frozen copy of `public/css/` (no equality test, so
+an approved Radar style change can't break CI); re-sync it by hand in a
+Claude Code PR. The sign-in callback page,
 `public/agents/callback/`, is part of `public/agents/**` and serves every
 sign-in redirect, so Approve can't rewrite the page that receives auth codes
 (D59).
@@ -62,20 +65,24 @@ sign-in redirect, so Approve can't rewrite the page that receives auth codes
 Browser (admin)                 Netlify Functions                External
 ---------------                 -----------------                --------
 sign in ───────────────────────────────────────────────────────▶ Supabase Auth
-POST /api/chat (JWT, msg) ───▶ chat (stream, 25 s deadline)
+GET /api/agents (JWT) ───────▶ agents: list from the bundled files
+POST /api/chat (JWT, msg) ───▶ chat (NDJSON stream, 25 s from request start)
                                  ├ auth: getUser + role check ──▶ Supabase
                                  ├ limits: counters in Blobs
                                  └ Claude (stream) ─────────────▶ Anthropic
 ◀── text deltas ────────────────┘
    if the turn needs tools/longer:
-POST /api/jobs (JWT, msg) ───▶ jobs-start: store request in Blobs,
-                                 invoke agent-job-background(jobId)
+POST /api/jobs (JWT, msg) ───▶ jobs-start: store request in Blobs, POST
+                                 ${URL}/.netlify/functions/agent-job-background
+                                 with {jobId, sig} (HMAC, JOB_TRIGGER_SECRET)
 ◀── 202 {jobId}
-                               agent-job-background (≤15 min)
+                               agent-job-background (own 10 min deadline)
+                                 ├ GitHub headSha read (base for the diff)
                                  ├ Claude tool loop ────────────▶ Anthropic
                                  ├ read_file/list_files ────────▶ GitHub (read)
                                  └ propose_change → proposal in Blobs
-GET /api/jobs/:id every 2–3 s ▶ job-status (strong read; delete once read)
+GET /api/jobs/:id every 2–3 s ▶ jobs-status (strong read; delete once read)
+GET|DELETE /api/proposals/:id ▶ proposals (DELETE = reject)
 ◀── result + proposal id + diff
 [Approve] POST /api/approve ──▶ approve: fresh auth, checks (doc 04 § 4),
                                  Git Database API commit ───────▶ GitHub main
@@ -87,8 +94,11 @@ GET /api/jobs/:id every 2–3 s ▶ job-status (strong read; delete once read)
   file and the proposed content, then rendered as text (`textContent`, one
   line per element). Approve sends only the proposal id; the server commits
   what it stored, not what the browser sends.
-- Job and proposal ids: 128-bit random, format-checked before any Blobs
-  lookup.
+- Job and proposal ids: 128-bit random, generated on the server,
+  format-checked before any Blobs lookup.
+- Retention: job records (which hold the owner's request text) that are
+  never polled, and old proposals, stay in Blobs until teardown (D45).
+  Accepted in step 12 (Gordon, Snake).
 - The background function must be idempotent (Netlify retries it twice on
   error, doc 02 § 3): mark the job "running" with `onlyIfMatch` before
   calling Claude.
@@ -135,7 +145,12 @@ No other optional roles (D12). The backend engineer joined because
   `claude-sonnet-5-5`, `claude-haiku-5-5`) [S20].
 - Netlify bundles extra files into a function with `included_files` globs
   under `[functions]` in `netlify.toml` [S51], e.g.
-  `[".claude/agents/*.md", ".claude/skills/**", "knowledge/**"]`. Watch the
+  as built in step 12: `.claude/agents/*.md`, `.claude/skills/**/*.md`,
+  `knowledge/**/*.md`, `knowledge/**/*.mjs`, `knowledge/**/*.json`. The
+  system prompt is the console rules + the agent body + its skills + its
+  knowledge, cached. `findRoot` looks for the bundled files in the Lambda
+  task root, then the working directory, then the repo root, and answers
+  503 if none has them (**[UNVERIFIED]** which root wins; check in step 13). Watch the
   size: knowledge folders can grow, and every chat turn sends the agent's
   knowledge as input tokens (cache it).
 - `.claude/**` and `knowledge/**` stay on the proposal deny list so an agent

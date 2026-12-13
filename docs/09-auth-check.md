@@ -63,7 +63,10 @@ message per status; never echo the token or say which check failed.
      empty `identities` array fails closed. Don't use
      `app_metadata.provider`: it records only the first provider.
 8. Only then: input validation (400), caps (429), the work. No Blobs write
-   before step 7 passes.
+   before step 7 passes. The work's own variables (`ANTHROPIC_API_KEY`,
+   `GITHUB_TOKEN`, `GITHUB_REPO`, `JOB_TRIGGER_SECRET`, `URL`) are checked
+   here, after the guard, so a caller who isn't signed in can't probe the
+   configuration; missing or malformed → 503 (step 12, accepted by Sora).
 
 Approve repeats nothing extra: step 5 already makes a fresh round trip to
 the Auth server on every request.

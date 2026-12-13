@@ -1,0 +1,189 @@
+/* Own copy for the Agents page (D29): this page may not load /css/*.css, so an approved change there cannot restyle it (e.g. hide diff lines). Source: public/css/, step 12. */
+/*
+ * KEV Radar design tokens (Aloy). Components use these variables only.
+ * Light by default, dark via prefers-color-scheme. System font stack only.
+ *
+ * Measured contrast (WCAG 2.2 formula, script-checked; text 4.5:1, UI/focus 3:1):
+ *   LIGHT  text/bg 15.3, text/surface 16.9, muted/surface 7.9, muted/bg 7.2,
+ *          link/surface 7.5, border/surface 4.7, border/bg 4.3,
+ *          on-accent/accent 7.5, focus ring/surface 7.5, focus ring/bg 6.8,
+ *          badge text/bg: danger 9.3, warn 8.0, info 8.6, triage 9.4,
+ *          neutral 8.2, ok 9.1; badge borders 5.2 to 6.4 against their bg
+ *   DARK   text/bg 15.5, text/surface 14.2, muted/surface 8.0, link/surface 8.1,
+ *          border/surface 4.7, on-accent/accent 8.9, focus ring/surface 8.1,
+ *          badges: danger 9.5, warn 10.3, info 9.4, triage 9.7, neutral 8.8, ok 9.6
+ *   GLASS  header text (not link colour) over glass composited on pure white
+ *          and pure black page content: light 16.9 / 10.0, dark 7.0 / 15.0.
+ *          Link colour on dark glass over white is only 4.0, so header links
+ *          use --color-text, never --color-link.
+ */
+:root {
+  color-scheme: light dark;
+
+  /* Type: system stack only (no web fonts, no SF Pro files). */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: 2.25rem;
+  --leading-tight: 1.25;
+  --leading-body: 1.55;
+  --weight-regular: 400;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  /* Spacing (rem so it follows the user's text size). */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  /* Radii. */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 1rem;
+  --radius-pill: 999px;
+
+  /* Targets: WCAG 2.5.8 minimum 24 px; primary controls 44 px (D49). */
+  --target-min: 1.5rem;
+  --target-primary: 2.75rem;
+
+  /* Colour: light. */
+  --color-bg: #f2f4f8;
+  --color-surface: #ffffff;
+  --color-surface-2: #eef1f6;
+  --color-text: #1a1d23;
+  --color-text-muted: #4a5260;
+  --color-link: #0a4fb4;
+  --color-border: #6b7482;
+  --color-border-soft: #c9ced8;
+  --color-accent: #0a4fb4;
+  --color-accent-hover: #083d8c;
+  --color-on-accent: #ffffff;
+  --color-focus: #0a4fb4;
+  --color-focus-halo: #ffffff;
+
+  --color-danger-text: #7a1212;
+  --color-danger-bg: #fde8e8;
+  --color-danger-border: #a32323;
+  --color-warn-text: #6b3f00;
+  --color-warn-bg: #fff1d6;
+  --color-warn-border: #8f5a00;
+  --color-info-text: #0a3d8f;
+  --color-info-bg: #e3edff;
+  --color-info-border: #0a4fb4;
+  --color-triage-text: #4a1d8f;
+  --color-triage-bg: #efe7fb;
+  --color-triage-border: #6b3fc4;
+  --color-neutral-text: #3d4450;
+  --color-neutral-bg: #e8ebf0;
+  --color-neutral-border: #6b7482;
+  --color-ok-text: #0b4a2a;
+  --color-ok-bg: #e1f5e9;
+
+  /* Code / diff. */
+  --color-code-bg: #f6f8fa;
+  --color-diff-add-bg: #dff5e5;
+  --color-diff-add-text: #0b4a2a;
+  --color-diff-del-bg: #fde8e8;
+  --color-diff-del-text: #7a1212;
+
+  /* Glass: controls/navigation layer only (header, picker list). Cards stay solid. */
+  --glass-bg: rgba(255, 255, 255, 0.78);
+  --glass-border: rgba(26, 29, 35, 0.28);
+  --glass-blur: 20px;
+  --glass-saturate: 1.6;
+  --glass-shadow: 0 1px 2px rgba(26, 29, 35, 0.12), 0 8px 24px rgba(26, 29, 35, 0.10);
+  --shadow-card: 0 1px 2px rgba(26, 29, 35, 0.08);
+
+  /* Motion: short and subtle; zeroed under prefers-reduced-motion. */
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --motion-ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Focus ring: 3px accent + 2px halo so it shows on light and dark surfaces. */
+  --focus-ring: 0 0 0 2px var(--color-focus-halo), 0 0 0 5px var(--color-focus);
+
+  /* Header height, used by layout for scroll-padding (WCAG 2.4.11). */
+  --header-height: 3.5rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #0d1117;
+    --color-surface: #161b22;
+    --color-surface-2: #1f2630;
+    --color-text: #e6e9ee;
+    --color-text-muted: #a9b1bd;
+    --color-link: #7db4ff;
+    --color-border: #7d8696;
+    --color-border-soft: #3a4352;
+    --color-accent: #7db4ff;
+    --color-accent-hover: #a5cbff;
+    --color-on-accent: #08111f;
+    --color-focus: #7db4ff;
+    --color-focus-halo: #0d1117;
+
+    --color-danger-text: #ffb4b4;
+    --color-danger-bg: #3a1618;
+    --color-danger-border: #ff8a8a;
+    --color-warn-text: #ffd48a;
+    --color-warn-bg: #36280a;
+    --color-warn-border: #e0a640;
+    --color-info-text: #b3d1ff;
+    --color-info-bg: #14284a;
+    --color-info-border: #7db4ff;
+    --color-triage-text: #d9c4ff;
+    --color-triage-bg: #2c1b4d;
+    --color-triage-border: #b08cf0;
+    --color-neutral-text: #c8cedb;
+    --color-neutral-bg: #262d38;
+    --color-neutral-border: #7d8696;
+    --color-ok-text: #9be3b6;
+    --color-ok-bg: #12301f;
+
+    --color-code-bg: #0f141b;
+    --color-diff-add-bg: #12301f;
+    --color-diff-add-text: #9be3b6;
+    --color-diff-del-bg: #3a1618;
+    --color-diff-del-text: #ffb4b4;
+
+    --glass-bg: rgba(22, 27, 34, 0.86);
+    --glass-border: rgba(230, 233, 238, 0.30);
+    --glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 8px 24px rgba(0, 0, 0, 0.4);
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4);
+  }
+}
+
+/* Increase Contrast: stronger edges and text. */
+@media (prefers-contrast: more) {
+  :root {
+    --color-border: var(--color-text);
+    --color-text-muted: var(--color-text);
+    --glass-border: var(--color-text);
+  }
+}
+
+/* Reduce Transparency: glass becomes a solid surface. */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-bg: var(--color-surface);
+    --glass-blur: 0px;
+    --glass-saturate: 1;
+  }
+}
+
+/* Reduce Motion: no transitions or animation. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+  }
+}
