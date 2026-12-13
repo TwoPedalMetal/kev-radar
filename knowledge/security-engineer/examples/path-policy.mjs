@@ -1,10 +1,10 @@
 // Worked example: the proposal path policy from skill `agent-console-security`
-// (D23 allow-list, P7 deny-list). netlify/lib/paths.mjs copies this.
+// (D23 allow-list as amended by D29, P7 deny-list). netlify/lib/paths.mjs copies this.
 // Returns null when a path may be proposed, or the reason it is refused.
 //
 // Order: shape checks, then DENY, then ALLOW. Reject, never repair.
 // - ALLOW is case-sensitive, so it never matches more than it names.
-// - DENY is case-insensitive, so "PUBLIC/JS/AGENTS/x.mjs" or "Netlify.toml"
+// - DENY is case-insensitive, so "PUBLIC/Agents/x.mjs" or "Netlify.toml"
 //   can't slip past it (and can't collide with a protected file on a
 //   case-insensitive checkout such as Windows or macOS).
 // - Characters are limited to [A-Za-z0-9._-] per segment: no "%", spaces,
@@ -12,11 +12,16 @@
 
 const ALLOW = [/^public\//, /^docs\//, /^test\//, /^README\.md$/];
 
-// D23: parts of public/ the console may never change. A path that IS one of
-// these, sits under one, or is an ANCESTOR of one (e.g. "public/js") is
-// refused: a tree entry or `sha: null` at an ancestor would replace or delete
-// the whole protected subtree in the Git Database API commit.
-const PROTECTED = ["public/js/agents/", "public/vendor/", "public/js/config.mjs"];
+// D29 (amends D23): the Agents page lives entirely in public/agents/ and
+// loads scripts only from this set, so the console may never change any of
+// it. A path that IS one of these, sits under one, or is an ANCESTOR of one
+// ("public", "public/js") is refused: a tree entry or `sha: null` at an
+// ancestor would replace or delete the protected subtree in the Git Database
+// API commit. Files beside them (public/index.html, public/js/kev.mjs) stay
+// allowed. Ancestor match is on whole segments, so "public/agentsX" is not one.
+// public/agents.html: Netlify might serve it for "/agents" ahead of
+// agents/index.html (serving order [UNVERIFIED]), shadowing the real page.
+const PROTECTED = ["public/agents/", "public/agents.html", "public/vendor/", "public/js/config.mjs"];
 
 // P7 deny-list (agent prompts live in .claude/agents/**), plus repo meta.
 const DENY = [

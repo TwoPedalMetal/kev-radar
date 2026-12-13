@@ -63,14 +63,16 @@ untouched.
    already (compare-and-swap on its status).
 3. `main` hasn't moved since the diff was shown (base SHA stored with the
    proposal); if it has, ask for a refresh.
-4. Every path passes the allow-list (`public/**` except `public/js/agents/**`,
-   `public/vendor/**` and `public/js/config.mjs`, plus `docs/**`, `test/**`,
-   `README.md`; D23) and none hits the deny-list (`netlify/**`, `netlify.toml`,
+4. Every path passes the allow-list (`public/**` except the protected set
+   `public/agents/**`, `public/agents.html`, `public/vendor/**` and
+   `public/js/config.mjs`, plus
+   `docs/**`, `test/**`, `README.md`; D23, protected set per D29) and none hits the deny-list (`netlify/**`, `netlify.toml`,
    `.github/**`, `package*.json`, `.npmrc`, `CLAUDE.md`, `.claude/**`,
    `knowledge/**`, any `_headers` / `_redirects`; P7). Deny matches ignore
-   case. Also refuse the excluded folders themselves and their parents
-   (`public/js`, `public/vendor`): a blob or `sha: null` there replaces or
-   deletes the protected subtree. Reject `..`/`.`/empty segments, absolute
+   case. Also refuse the protected folders themselves and their parents
+   (`public/agents`, `public/vendor`, `public`, `public/js`): a blob or
+   `sha: null` there replaces or deletes the protected subtree. Files beside
+   them (e.g. `public/index.html`) stay allowed. Reject `..`/`.`/empty segments, absolute
    paths, characters outside `[A-Za-z0-9._-]`, and any mode but `100644`.
    Reference: knowledge/security-engineer/examples/path-policy.mjs.
 5. Size caps per file and per proposal.

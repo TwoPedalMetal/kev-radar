@@ -204,6 +204,13 @@ parallel, has them review each other, and produces a deploy-ready app.
    - proposals are shown as a diff and committed to GitHub only on Approve
      (one atomic commit), which triggers a Netlify redeploy;
    - super_admin only;
+   - lives entirely in `public/agents/` (`public/agents/index.html`, served
+     at `/agents/`, scripts under `public/agents/`) and loads every
+     subresource only from `public/agents/**`, `public/vendor/**` and
+     `public/js/config.mjs`; helpers it needs (auth/session, DOM) are its own
+     copies there, and a test checks every `<script src>`, `import`,
+     `<link href>`, `<img src>` and CSS `url(...)`/`@import` stays in that
+     set; `public/agents.html` is protected too; links use `/agents/` (D29);
    - `ANTHROPIC_API_KEY` and `GITHUB_TOKEN` only in Netlify environment variables.
 3. **Other pages:**
    - How it works;
