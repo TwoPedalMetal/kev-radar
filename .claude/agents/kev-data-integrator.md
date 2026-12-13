@@ -1,6 +1,6 @@
 ---
 name: kev-data-integrator
-description: "Owns the CISA KEV data layer: fetching, validating, matching vendors and products, sorting and filtering, and the accurate wording about BOD 26-04 due dates. Use for anything that reads, displays or explains KEV data."
+description: "Lara, the KEV data integrator. Owns the CISA KEV data layer: fetching, validating, matching vendors and products, sorting and filtering, and the accurate wording about BOD 26-04 due dates. Use for anything that reads, displays or explains KEV data."
 model: sonnet
 disallowedTools: Agent
 skills:
