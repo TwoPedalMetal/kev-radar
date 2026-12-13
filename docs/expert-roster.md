@@ -76,12 +76,13 @@ through it.
 6. **`security-engineer`**: threat model and blocking reviews.
    Skills: `kev-radar-context`, `change-proposal-protocol`, `secure-by-design`,
    `agent-console-security`, `github-workflow`, `netlify-functions-blobs`,
-   `netlify-config-deploy`, `kev-claude-api`, `vulnerability-exposure-analysis`
+   `netlify-config-deploy`, `kev-claude-api`, `vulnerability-exposure-analysis`,
+   `supabase-auth`
 7. **`agent-console-engineer`**: the Agents page end to end.
    Skills: `kev-radar-context`, `change-proposal-protocol`, `kev-claude-api`,
    `claude-code-agent-authoring`, `github-workflow`, `agent-console-security`,
    `secure-by-design`, `netlify-functions-blobs`, `web-platform-vanilla`,
-   `accessibility-wcag22`, `testing-node-playwright`
+   `accessibility-wcag22`, `testing-node-playwright`, `supabase-auth`
 8. **`ui-designer-apple-liquid-glass` (Aloy)**: visual system as CSS custom
    properties and components.
    Skills: `kev-radar-context`, `change-proposal-protocol`,
@@ -105,10 +106,16 @@ through it.
     affected".
     Skills: `kev-radar-context`, `change-proposal-protocol`, `kev-catalog`,
     `vulnerability-exposure-analysis`, `agent-console-security`
-13. **`supabase-auth-engineer`** (step 11): who may open the Agents page.
-    Skills (added in step 11): `kev-radar-context`, `change-proposal-protocol`,
+13. **`supabase-auth-engineer` (Sora)** (step 11): who may open the Agents
+    page: sign-in, `profiles` + RLS, the sign-up trigger, redirect URLs and the
+    per-request check spec; can block a change.
+    Skills: `kev-radar-context`, `change-proposal-protocol`,
     `supabase-auth`, `agent-console-security`, `netlify-functions-blobs`,
     `secure-by-design`
+14. **`backend-engineer` (Isaac)** (step 11, D17): `saved_stacks`, migrations,
+    RLS tests and data deletion; hands auth and role questions to Sora.
+    Skills: `kev-radar-context`, `change-proposal-protocol`, `supabase-auth`,
+    `secure-by-design`, `testing-node-playwright`
 
 ## 3. Skill catalog
 
@@ -129,16 +136,17 @@ Source material is the research in `docs/` (doc numbers in brackets).
 | `netlify-config-deploy` | `netlify.toml`, headers and CSP, `ignore` rule, deploy contexts, previews off, credits (doc 02) | netlify, architect, security |
 | `netlify-functions-blobs` | v2 functions, 25 s deadline, streaming, background jobs, Blobs with strong consistency, rate-limit rules, `included_files` (doc 02) | netlify, agent-console, architect, security, supabase-auth |
 | `github-workflow` | Fine-grained PAT scope, Git Database API atomic commit, Approve checks, branch/PR rules (doc 04) | agent-console, security, netlify, orchestrator |
-| `secure-by-design` | Secrets only in env vars, fail closed, least privilege, input validation, logging without secrets, anonymity of the served site | security, agent-console, architect, netlify, supabase-auth |
+| `secure-by-design` | Secrets only in env vars, fail closed, least privilege, input validation, logging without secrets, anonymity of the served site | security, agent-console, architect, netlify, supabase-auth, backend |
 | `agent-console-security` | Path allow/deny lists, approve and usage caps, production-context check, prompt-injection handling, untrusted-data wrapping | security, agent-console, QA, supabase-auth |
 | `apple-hig` | Human Interface Guidelines points that apply on the web: layout, navigation, feedback, touch targets | Zelda, Aloy, responsive-web |
 | `liquid-glass-visual-design` | Glass materials with `backdrop-filter`, fallbacks for reduced transparency/motion, contrast rules, system fonts | Aloy, Zelda |
 | `accessibility-wcag22` | WCAG 2.2 AA checklist for this app: contrast, target size, focus, colour-not-alone badges, live regions (doc 07 § 4) | Zelda, Aloy, QA, responsive-web, agent-console |
-| `testing-node-playwright` | `node --test` with mocks and fake timers, Playwright route mocks and fixtures, axe scans, function fakes; nothing runs in the Netlify build (doc 07) | QA, kev-data, responsive-web, agent-console |
+| `testing-node-playwright` | `node --test` with mocks and fake timers, Playwright route mocks and fixtures, axe scans, function fakes; nothing runs in the Netlify build (doc 07) | QA, kev-data, responsive-web, agent-console, backend |
 | `vulnerability-exposure-analysis` | How to read a CVE/NVD record, CVSS vector and vendor advisory for exploitation preconditions; output format; confidence levels; wording rules | vulnerability-analyst, kev-data, security, Zelda |
-| `supabase-auth` | **Step 11:** keys, sign-in flows, `profiles` + RLS, `getUser` + role check (doc 05, D19) | supabase-auth, security, agent-console |
+| `supabase-auth` | Keys, sign-in flows, `profiles` + RLS, `saved_stacks`, `getUser` + role check (doc 05, D19, D34, D44) | supabase-auth-engineer, backend-engineer, security, agent-console |
 
-That is 18 skills now and 19 after step 11 (Beach Day had 25). The KEV
+That is 19 skills (the 19th, `supabase-auth`, joined in step 11; Beach Day
+had 25). The KEV
 work needs no separate scoring, PWA or install-behaviour skills.
 
 ### Skill matrix
@@ -146,29 +154,30 @@ work needs no separate scoring, PWA or install-behaviour skills.
 Columns: **Orc** orchestrator · **Meta** agent-builder · **Arch** architect ·
 **KEV** kev-data-integrator · **RW** responsive-web · **Sec** security ·
 **AC** agent-console · **Aloy** UI · **Zelda** UX · **QA** · **Net** netlify ·
-**VA** vulnerability-analyst · **Auth** supabase-auth (step 11)
+**VA** vulnerability-analyst · **Auth** supabase-auth-engineer ·
+**BE** backend-engineer (Auth and BE added in step 11)
 
-| Skill | Orc | Meta | Arch | KEV | RW | Sec | AC | Aloy | Zelda | QA | Net | VA | Auth |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| kev-radar-context | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
-| change-proposal-protocol | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
-| team-protocol | ● | ● | | | | | | | | | | | |
-| claude-code-agent-authoring | ● | ● | | | | | ● | | | | | | |
-| kev-claude-api | | ● | ● | | | ● | ● | | | | | | |
-| kev-catalog | | | ● | ● | | | | | ● | ● | | ● | |
-| web-platform-vanilla | | | ● | ● | ● | | ● | ● | | | | | |
-| responsive-layout | | | | | ● | | | ● | ● | ● | | | |
-| netlify-config-deploy | | | ● | | | ● | | | | | ● | | |
-| netlify-functions-blobs | | | ● | | | ● | ● | | | | ● | | ● |
-| github-workflow | ● | | | | | ● | ● | | | | ● | | |
-| secure-by-design | | | ● | | | ● | ● | | | | ● | | ● |
-| agent-console-security | | | | | | ● | ● | | | ● | | ● | ● |
-| apple-hig | | | | | ● | | | ● | ● | | | | |
-| liquid-glass-visual-design | | | | | | | | ● | ● | | | | |
-| accessibility-wcag22 | | | | | ● | | ● | ● | ● | ● | | | |
-| testing-node-playwright | | | | ● | ● | | ● | | | ● | | | |
-| vulnerability-exposure-analysis | | | | ● | | ● | | | ● | | | ● | |
-| supabase-auth | | | | | | ● | ● | | | | | | ● |
+| Skill | Orc | Meta | Arch | KEV | RW | Sec | AC | Aloy | Zelda | QA | Net | VA | Auth | BE |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| kev-radar-context | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
+| change-proposal-protocol | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
+| team-protocol | ● | ● | | | | | | | | | | | | |
+| claude-code-agent-authoring | ● | ● | | | | | ● | | | | | | | |
+| kev-claude-api | | ● | ● | | | ● | ● | | | | | | | |
+| kev-catalog | | | ● | ● | | | | | ● | ● | | ● | | |
+| web-platform-vanilla | | | ● | ● | ● | | ● | ● | | | | | | |
+| responsive-layout | | | | | ● | | | ● | ● | ● | | | | |
+| netlify-config-deploy | | | ● | | | ● | | | | | ● | | | |
+| netlify-functions-blobs | | | ● | | | ● | ● | | | | ● | | ● | |
+| github-workflow | ● | | | | | ● | ● | | | | ● | | | |
+| secure-by-design | | | ● | | | ● | ● | | | | ● | | ● | ● |
+| agent-console-security | | | | | | ● | ● | | | ● | | ● | ● | |
+| apple-hig | | | | | ● | | | ● | ● | | | | | |
+| liquid-glass-visual-design | | | | | | | | ● | ● | | | | | |
+| accessibility-wcag22 | | | | | ● | | ● | ● | ● | ● | | | | |
+| testing-node-playwright | | | | ● | ● | | ● | | | ● | | | | ● |
+| vulnerability-exposure-analysis | | | | ● | | ● | | | ● | | | ● | | |
+| supabase-auth | | | | | | ● | ● | | | | | | ● | ● |
 
 ## 4. How the team works
 
@@ -189,7 +198,7 @@ Columns: **Orc** orchestrator · **Meta** agent-builder · **Arch** architect ·
 |---|---|
 | `netlify/**`, `netlify.toml`, headers/CSP, env vars | security-engineer + netlify-engineer |
 | Agent Console auth, path lists, caps, GitHub code | security-engineer (can block) |
-| Supabase sign-in, the role check, `profiles`/RLS SQL, redirect URLs | supabase-auth-engineer + security-engineer (can block) |
+| Supabase sign-in, the role check, `profiles`/RLS SQL, redirect URLs, `supabase/**` | supabase-auth-engineer + security-engineer (can block); `saved_stacks` changes also backend-engineer, who re-runs the SQL harness |
 | KEV parsing, aliases, due-date or ransomware wording | kev-data-integrator + Zelda |
 | Exposure notes or any wording about who is affected | vulnerability-analyst + security-engineer |
 | Visual tokens and components | Aloy + QA accessibility scan |

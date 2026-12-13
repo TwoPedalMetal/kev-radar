@@ -12,7 +12,8 @@ adapted to the stricter ~30 s function cutoff we measured (CLAUDE.md).
 | **How it works** | Anyone | Static text: what KEV is, what the federal due date means, limits of the app | None |
 | **Resources** | Anyone | Static links: CISA KEV, BOD 26-04, SSVC, vendor advisory pages | None |
 | **Agents** (Agent Console), `public/agents/index.html` at `/agents/` (D29) | Signed-in super_admin only | Chat, proposals, diffs | chat, job start, job status, approve |
-| Sign in | Admin | Supabase Auth (email/password, Google) | None (Supabase direct) |
+| Sign in / Account | Anyone with an account (admin: Google only, D34) | Supabase Auth (email/password, Google); saved lists in `saved_stacks` (D15, D55) | None (Supabase direct) |
+| Sign-in callback, `public/agents/callback/index.html` at `/agents/callback/` (P14) | Anyone signing in | Receives every sign-in redirect (Google, email confirmation, password reset); rules in [09](09-auth-check.md) § 5 | None (Supabase direct) |
 
 Responsive (mobile first), no PWA: no manifest install prompt, no service
 worker, no offline mode.
@@ -26,7 +27,10 @@ serving order for `/agents` is **[UNVERIFIED]**). The page imports nothing
 else from `public/js/**`. A test, added with the page, checks that every
 `<script src>`, `import`, `<link href>` (stylesheets, icons, manifest), `<img src>`, and `url(...)`/`@import` in its CSS
 under `public/agents/**` resolves inside that set. Links to the page always
-use `/agents/` with the trailing slash.
+use `/agents/` with the trailing slash. The sign-in callback page,
+`public/agents/callback/`, is part of `public/agents/**` and serves every
+sign-in redirect, so Approve can't rewrite the page that receives auth codes
+(P14).
 
 ## 2. Radar page behaviour
 
@@ -109,10 +113,11 @@ responsive-web role because KEV Radar is not a PWA:
 | QA engineer | Node and Playwright tests, accessibility | sonnet |
 | Netlify engineer | `netlify.toml`, functions config, deploy settings, credits | sonnet |
 | Vulnerability analyst (added by you) | Exposure preconditions per CVE from the CVE record and vendor advisories | opus |
-| Supabase auth engineer (added in step 11) | Auth, profiles table, RLS | opus or sonnet |
+| Supabase auth engineer (Sora, step 11) | Auth, profiles, RLS, guard spec ([09](09-auth-check.md)) | opus |
+| Backend engineer (Isaac, step 11, D17) | `saved_stacks`, migrations, RLS tests, data deletion | sonnet |
 
-No other optional roles (D12). A backend engineer joins only if the
-database grows beyond the `profiles` table (D14).
+No other optional roles (D12). The backend engineer joined because
+`saved_stacks` met the D14 trigger (D17).
 
 ### How the Agents page uses them
 
@@ -134,23 +139,22 @@ database grows beyond the `profiles` table (D14).
 
 ## 5. Security summary
 
-**Fail-closed order.** Every function runs one shared guard first, in this
-order, and stops at the first failure: wrong method or path → 405/404;
-`context.deploy.context !== "production"` → **503** (read from the request,
-never from an env var or override flag); a required env var missing →
-**503**; `Authorization: Bearer` missing or the wrong shape (strict regex) →
-**401**; `getUser(token)` fails → **401** (one generic message); user isn't
-`super_admin` → **403**; bad input → 400; over a cap → 429; only then the
-work. Supabase unreachable → 503, never "allowed". No Blobs write happens
-before the role check, so strangers can't fill the store. The guard lives in
-`netlify/**` (deny-listed), and a test checks that every function imports it.
+**Fail-closed order.** Every function runs one shared guard first
+(`netlify/lib/auth.mjs`, deny-listed, built in step 12) and stops at the
+first failure: production context, env vars, bearer token, `getUser` on
+every request, `profiles.role`, and for the Agents page `SUPER_ADMIN_USER_ID`
+plus exactly one Google identity. The order and status codes are specified
+once, in [09-auth-check.md](09-auth-check.md) § 3; don't repeat them here.
+No Blobs write happens before the guard passes, and a test checks that every
+function imports it.
 
 | Threat | Control |
 |---|---|
-| Stolen/forged session token | `getUser` server check and role lookup on every request (D19); JWT expiry 900 s with refresh-token reuse detection (D33); the admin signs in with Google only and the guard also checks `user.id === SUPER_ADMIN_USER_ID` and that the identities are exactly one Google identity (D34; not the first-provider field `app_metadata.provider`, which stays `google` if an email identity is linked later; field names **[UNVERIFIED]**), so Google 2-step verification partly substitutes for the MFA rejected in D26 (it protects sign-in, not a session already stolen). Supabase links identities with the same email automatically, so any extra identity on the admin account fails closed; path allow-list that excludes `public/agents/**`, `public/agents.html`, `public/vendor/**` and `public/js/config.mjs` (D23, D29), server-side diff, `force: false` commit, Approve cap (D46). Residual risk: a stolen session can propose *and* Approve its own changes, up to 12 commits in total, to any allowed file under `public/`, until it is revoked. **The owner accepted this residual risk** (the app is torn down after the semester, D45) |
+| Stolen/forged session token | `getUser` server check and role lookup on every request (D19); JWT expiry 900 s with refresh-token reuse detection (D33); the admin signs in with Google only and the guard also checks `user.id === SUPER_ADMIN_USER_ID` and that the identities are exactly one Google identity (D34; `user.identities[].provider`, documented, not the first-provider field `app_metadata.provider`, which stays `google` if an email identity is linked later; whether a live `getUser` response always includes `identities` is **[UNVERIFIED]**, the guard fails closed), so Google 2-step verification partly substitutes for the MFA rejected in D26 (it protects sign-in, not a session already stolen). Supabase links identities with the same email automatically, so any extra identity on the admin account fails closed; path allow-list that excludes `public/agents/**`, `public/agents.html`, `public/vendor/**` and `public/js/config.mjs` (D23, D29), server-side diff, `force: false` commit, Approve cap (D46). Residual risk: a stolen session can propose *and* Approve its own changes, up to 12 commits in total, to any allowed file under `public/`, until it is revoked. **The owner accepted this residual risk** (the app is torn down after the semester, D45) |
 | Same-origin session theft | The Agents page itself can't be rewritten (D29), but all pages share one origin: an approved change to any other allowed page or script under `public/` (e.g. a Radar or Account script) can read the Supabase session from `localStorage` when the admin visits those pages (a service worker registered from an allowed script can't take over `/agents/`: the CSP sets `worker-src 'none'` and `child-src 'none'`, D30). The proposed mitigation (session in `sessionStorage` under the Agents page's own key, plus a separate browser profile for admin work) was **declined; the owner accepted the residual risk** (D41; the app is torn down after the semester, D45). Human diff review stays the main control |
 | Someone else signs up | Sign-ups off until the admin setup is tested (D18); the admin is Google-only (D34), and a new Google account must be shown to be refused while sign-ups are off **[UNVERIFIED]**; no CAPTCHA (D42), relying on Supabase's built-in auth rate limits **[UNVERIFIED]**; redirect URLs exact, no wildcards (D39); role check is the real gate |
-| Role escalation through sign-up metadata (F2, D44) | The sign-up trigger inserts the literal `'user'` and never reads `raw_user_meta_data` (which the user controls, e.g. `options.data.role = 'super_admin'`); no insert, update or delete policies on `profiles`, and those grants revoked from `anon` and `authenticated`; `super_admin` set only by hand in the SQL Editor; plus the `SUPER_ADMIN_USER_ID` check |
+| Role escalation through sign-up metadata (F2, D44) | The sign-up trigger (`private.handle_new_user`, not callable through the API) inserts the literal `'user'` and never reads `raw_user_meta_data` (which the user controls, e.g. `options.data.role = 'super_admin'`); no insert, update or delete policies on `profiles`, all privileges revoked from `anon` and `authenticated` and only SELECT granted back; at most one `super_admin` (unique index); `super_admin` set only by hand with `supabase/manual/promote-super-admin.sql`; plus the `SUPER_ADMIN_USER_ID` check. Tested in PGlite (`knowledge/backend-engineer/examples/sql-harness.mjs`) and by static tests (`test/supabase-migrations.test.mjs`) |
+| Auth code lands on an Approve-writable page | Callback at `/agents/callback/` inside the protected set (P14); every auth call names it; Site URL = callback URL (P15, **[UNVERIFIED]**); PKCE; `detectSessionInUrl` only on the callback; no open redirect ([09](09-auth-check.md) § 5) |
 | Forged background-job trigger (F1, D32) | The background function's URL is public, so anyone could POST to it and start a paid Claude run. `jobs-start` (after the guard) stores the job with `onlyIfNew` and sends `{jobId, sig}` with `sig = HMAC-SHA256(JOB_TRIGGER_SECRET, jobId + "." + createdAt)`. The background function checks production context and env vars, a body ≤ 1 KB, `jobId` format, `sig` with `timingSafeEqual`, and that the job (strong read) is `queued` and under 5 minutes old; it claims it with `onlyIfMatch` (a retry of a `running` job is marked failed, not re-run) and enforces its own 10-minute deadline (D36). Any failed check exits with no side effects. **[UNVERIFIED]** whether the default `/.netlify/functions/<name>` path stays reachable when `config.path` is set; assume it does |
 | Host-header SSRF of the trigger (F4, D32) | `jobs-start` builds the background URL from Netlify's `URL` variable, never from the request's `Host` header (which would send the call, and the signature, to an attacker's server); `URL` missing → 503 |
 | Approved code runs locally or in CI (F3, D40) | Approve may write `test/**` and `public/js/*.mjs`, which `npm test` runs in Node on the owner's PC and in CI. Read every such diff as code that runs on your PC, and run `npm test` after an Approve only once you've read the commit. CI: `permissions: contents: read`, actions pinned by SHA, no `pull_request_target`, repo workflow permissions read-only |
@@ -158,7 +162,7 @@ before the role check, so strangers can't fill the store. The guard lives in
 | Agent writes a malicious function or workflow | Path deny-list (`netlify/**`, `.github/**`, config files); no Workflows permission on the token; human Approve |
 | Prompt injection from KEV text, repo files or chat | Content wrapped as untrusted data; agent has no commit tool and no web fetch at launch (D43); Approve shows the full diff |
 | Runaway cost | Anthropic workspace spend limit ($20/month, already set, D38); counters in Blobs: 50 chat turns and 15 jobs a day (D35), 120 background-job minutes a month in its own monthly counter (D36); GitHub token expires at most 90 days, shortly after grading, then revoked (D37); Approve caps under the credit budget |
-| Rate-limit and credit exhaustion | Netlify Free's 2 rate-limit rules (D35) protect the functions that spend Claude credits: chat and job start, 20 per 60 s per IP each; job status, Approve and the agent list rely on the guard and Blobs counters (doc 02 § 6). An invalid rule doesn't fail the deploy: check the deploy log. Per-IP limits don't stop a distributed flood, and even 401s use compute; the Free plan's hard 300-credit limit is the backstop, so the likely result is the site stopping, not a bill. Public pages call no functions (D15). `saved_stacks` has size CHECKs and a per-user row cap (D44) so a stranger who signs up can't fill the free database |
+| Rate-limit and credit exhaustion | Netlify Free's 2 rate-limit rules (D35) protect the functions that spend Claude credits: chat and job start, 20 per 60 s per IP each; job status, Approve and the agent list rely on the guard and Blobs counters (doc 02 § 6). An invalid rule doesn't fail the deploy: check the deploy log. Per-IP limits don't stop a distributed flood, and even 401s use compute; the Free plan's hard 300-credit limit is the backstop, so the likely result is the site stopping, not a bill. Public pages call no functions (D15). `saved_stacks` has size and content CHECKs (short vendor names, answer codes only) and a per-user row cap (D44, P17) so a stranger who signs up can't fill the free database |
 | XSS via feed data | `textContent` only; strict CSP (`script-src 'self'`, no inline; `worker-src 'none'`, `child-src 'none'`, D30) |
 | Identifying the owner | Anonymity test on `public/`; neutral Supabase project and OAuth app names; no emails on the served site; `GITHUB_REPO` env var keeps the owner name out of code |
 
@@ -172,7 +176,7 @@ before the role check, so strangers can't fill the store. The guard lives in
 | 8 | `knowledge/<agent>/docs` and `examples/` (run every example) | Same repo |
 | 9 | Models and personalities → `docs/agent-brains.md` | Same repo |
 | 10 | Interview the architect, KEV API, security and responsive-web experts (screenshots for hand-in) | **New Claude Code session**: agents created in a session may not load until the next one [S44] |
-| 11 | Supabase login + supabase-auth-engineer agent | Orchestrator |
+| 11 | Supabase SQL in `supabase/migrations/` (run by hand, in order) and `supabase/manual/`; guard spec [09](09-auth-check.md); supabase-auth-engineer and backend-engineer agents (D17). The callback page and guard code are built in step 12 | Orchestrator |
 | 12 | Orchestrator builds the app in waves (Radar first: no secrets, no functions) | Orchestrator |
 | 13–15 | Deploy, keys, test, change the app from the Agents page | You + Netlify |
 

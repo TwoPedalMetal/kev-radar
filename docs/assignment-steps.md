@@ -31,7 +31,7 @@ differs from KEV Radar, this file says what we do instead.
 | 8 | Knowledge folders → `knowledge/<agent>/` | Done (PR #5) |
 | 9 | Brains and personalities → `docs/agent-brains.md` | Done (PR #6) |
 | 10 | Interview the experts | **Interviews done** (Gordon, Lara, Snake, Faith); screenshots to take |
-| 11 | Login: Supabase email/password + Google, one super admin | **In progress** (setup by hand mostly done, see below; Part A to do) |
+| 11 | Login: Supabase email/password + Google, one super admin | **In progress**: Part A written (SQL, promote script, guard spec docs/09, agents Sora and Isaac; PR open); your by-hand items below still to do |
 | 12 | Orchestrator builds the app | To do |
 | 13 | Deploy on Netlify, add keys | To do |
 | 14 | Test on phone and desktop | To do |
@@ -121,10 +121,30 @@ Done outside the repo. No keys, IDs or account names are recorded here.
 - [x] Project URL and publishable key noted for Netlify. The secret key is
       not used (D44).
 - [ ] Site URL still the default `http://localhost:3000`. At step 13, set it
-      to the Netlify address, with exact redirect URLs and no `**` (D39).
-- [ ] Migrations, the sign-up trigger check, promoting the admin with
-      `promote-super-admin.sql`, and Security Advisor: after Part A writes
-      the SQL.
+      to the exact callback URL `https://<site>.netlify.app/agents/callback/`
+      (P15) and the redirect URLs to exactly that, plus
+      `http://localhost:8888/agents/callback/` only while developing (D39,
+      README "Sign-in").
+- [ ] Step 13: check one live `getUser` response has `identities` with
+      `provider` exactly `"google"` for the admin (docs/09 § 4).
+- [ ] After sign-ups open: confirm the admin still has exactly one identity
+      (`select provider from auth.identities where user_id = '<id>'`).
+- [ ] Run the three migrations in `supabase/migrations/` in the SQL
+      Editor, in file-name order (`…0100_profiles`, `…0200_signup_trigger`,
+      `…0300_saved_stacks`); expect "Success. No rows returned."
+- [ ] Sign-up trigger check (D44): read `private.handle_new_user` in the
+      SQL Editor: it inserts the literal `'user'`, never reads
+      `raw_user_meta_data`; `profiles` has only the "read own row" policy.
+      Also check `private` is **not** under API → Exposed schemas, and
+      `select has_table_privilege('authenticated','public.profiles','MAINTAIN');`
+      returns false.
+- [ ] Run the Security Advisor; expect no RLS, policy, security-definer or
+      `search_path` findings.
+- [ ] Promote the admin: `supabase/manual/promote-super-admin.sql` (fill in
+      the email only in the editor). Keep the id it shows for
+      `SUPER_ADMIN_USER_ID` (step 13). If it errors with "column does not
+      exist", tell the team (column names are [UNVERIFIED] on the live
+      schema).
 - [ ] Test that a second, new Google account is refused while sign-ups are
       off (D18, [UNVERIFIED]).
 
@@ -219,12 +239,12 @@ these; never paste secrets into a chat.
 Supabase (supabase.com dashboard):
 1. New project: name it (nothing personal), generate a database password and
    keep it in your password manager, enable "automatic RLS on new tables".
-2. SQL Editor: paste and run the migration file(s) the team wrote. Expect
+2. SQL Editor: paste and run the three files in `supabase/migrations/`, one at a time in file-name order. Expect
    "Success. No rows returned."
 3. Authentication → URL Configuration: Site URL = your Netlify address (after
    step 13; until then leave the default). Redirect URLs: **exact URLs only,
    no `**` wildcards** (D39): the production callback page the team names in
-   the README (`https://<your-site>.netlify.app/<callback path>`), plus the
+   the README (`https://<your-site>.netlify.app/agents/callback/`), plus the
    same path on `http://localhost:8888` only while developing. Remove the
    localhost URL once development is done.
 4. Authentication → Sign In / Providers → Google: copy the **Callback URL**.

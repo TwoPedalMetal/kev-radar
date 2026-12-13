@@ -111,6 +111,10 @@ anything. Decision Q7.
 
 ## 5. Checking the user in a Netlify Function
 
+The build spec, with the full order, status codes and callback rules, is
+[09-auth-check.md](09-auth-check.md) (step 11). The SQL is in
+`supabase/migrations/` and `supabase/manual/promote-super-admin.sql`.
+
 1. Read `Authorization: Bearer <jwt>`; validate its shape with a strict regex
    before use (as in `supabase-template/netlify/lib/auth.mjs`).
 2. `supabase.auth.getUser(token)` [S66] on **every** request (D19): a
@@ -134,7 +138,7 @@ anything. Decision Q7.
 | Setting | Value | Why |
 |---|---|---|
 | Allow new users to sign up | Off until the admin setup is tested, then on | D18, D16 |
-| Site URL / Redirect URLs | Exact URLs only, no wildcards (D39): the production callback page; `localhost` only while developing, then removed. Site URL = production URL after step 13 | Stops redirects to other origins or other paths; how Supabase matches wildcards is **[UNVERIFIED]** |
+| Site URL / Redirect URLs | Exact URLs only, no wildcards (D39): the production callback page `https://<site>.netlify.app/agents/callback/` (P14); `http://localhost:8888/agents/callback/` only while developing, then removed. Site URL = the same callback URL after step 13 (P15: a fallback then also lands in the protected set; **[UNVERIFIED]** that Supabase accepts a path there) | Stops redirects to other origins or other paths; how Supabase matches wildcards is **[UNVERIFIED]** |
 | Minimum password length | ≥ 12 | |
 | JWT expiry | 900 s (D33) | Limits a stolen token's life if it is never revoked (`getUser` already refuses a revoked session at once) |
 | Refresh-token reuse detection | On (D33) | A replayed refresh token ends the session **[UNVERIFIED]**: exact behaviour not checked in the docs |

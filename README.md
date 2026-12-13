@@ -22,6 +22,28 @@ TODO: what this project is.
    GitHub token with write access), turn off Deploy Previews and branch
    deploys first. See "Deploy Previews and secrets" in `CLAUDE.md`.
 
+## Sign-in (Supabase), step 11
+
+**Auth callback path: `/agents/callback/`** (file
+`public/agents/callback/index.html`, built in step 12, inside the protected
+Agents-page set; docs/09-auth-check.md § 5). In Supabase → Authentication →
+URL Configuration, use exact URLs only, no `*` or `**` (D39):
+
+- Redirect URL (production): `https://<your-site>.netlify.app/agents/callback/`
+- Redirect URL (only while developing, remove afterwards):
+  `http://localhost:8888/agents/callback/`
+- Site URL (after step 13): the production callback URL above (P15).
+
+**Database:** paste the files in `supabase/migrations/` into the Supabase SQL
+Editor one at a time, in file-name order. They are applied by hand: the
+Supabase CLI's migration history is empty, so `supabase db push` would try to
+run them all again (they are written to be safe to re-run). Then run the
+Security Advisor. `supabase/manual/promote-super-admin.sql` is run once, by
+hand, to make the Google-only admin account the super_admin (instructions
+in the file). Functions use only the project URL and the publishable key,
+never the secret key; the server-side check is specified in
+`docs/09-auth-check.md`.
+
 ## Sharing finished work
 - **Netlify:** "Make public" on the project overview, or visitors need a
   Netlify login.
