@@ -99,17 +99,36 @@ test("saved_stacks: content CHECK limits vendors to short strings and answers to
   assert.match(all, /before insert or update on public\.saved_stacks for each row execute function private\./);
 });
 
+// Every `create [or replace] function`, schema-qualified or not, quoted or
+// not. An unqualified name lands in `public`, which the Data API exposes, so
+// a missing schema counts as a violation (Snake's F1).
+const FUNCTION_RE = /create (?:or replace )?function\s+(?:"?([a-z_][a-z0-9_]*)"?\s*\.\s*)?"?([a-z_][a-z0-9_]*)"?/g;
+const functionsIn = (text) =>
+  [...text.matchAll(FUNCTION_RE)].map(([, schema, name]) => ({ schema: schema ?? null, name }));
+const functionsOutsidePrivate = (text) => functionsIn(text).filter((f) => f.schema !== "private");
+
+test("function check catches unqualified, quoted and public functions", () => {
+  const bad = [
+    "create function evil() returns void language sql security definer as $$ select 1 $$;",
+    'create or replace function "public"."evil"() returns void as $$ select 1 $$;',
+    "create function public.evil() returns void as $$ select 1 $$;",
+  ];
+  for (const s of bad) assert.equal(functionsOutsidePrivate(s).length, 1, s);
+  assert.equal(functionsOutsidePrivate('create function "private"."ok"() returns void as $$ select 1 $$;').length, 0);
+});
+
 test("functions live only in the private schema; SECURITY DEFINER never outside it", () => {
-  const fns = [...all.matchAll(/create (?:or replace )?function ([a-z_]+)\.([a-z_]+)/g)];
+  const fns = functionsIn(all);
   assert.ok(fns.length >= 1);
-  for (const [, schema, name] of fns) assert.equal(schema, "private", `${schema}.${name} must be in private`);
+  assert.deepEqual(functionsOutsidePrivate(all), [], "every function must be created in private");
   assert.match(all, /revoke all on schema private from public, anon, authenticated/);
-  for (const [, schema, name] of fns) {
-    assert.match(all, new RegExp(`revoke all on function ${schema}\\.${name}\\(\\) from public, anon, authenticated`), name);
+  for (const { name } of fns) {
+    assert.match(all, new RegExp(`revoke all on function private\\.${name}\\(\\) from public, anon, authenticated`), name);
   }
-  // Every "security definer" belongs to a function created in private.
-  const definers = all.split("create or replace function ").slice(1).filter((f) => f.includes("security definer"));
-  for (const d of definers) assert.ok(d.startsWith("private."), "security definer only in private");
+  // Every "security definer" belongs to a function created in private: split
+  // on every create [or replace] function, not only "create or replace".
+  const definers = all.split(/create (?:or replace )?function\s+/).slice(1).filter((f) => f.includes("security definer"));
+  for (const d of definers) assert.ok(/^"?private"?\s*\./.test(d), "security definer only in private");
   assert.doesNotMatch(all, /grant [^;]* on schema private/);
 });
 

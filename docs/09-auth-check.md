@@ -112,8 +112,10 @@ accepted risk); it only keeps the code-receiving page out of Approve's reach.
 
 ## 5a. Status codes from supabase-js errors
 
-- `getUser` returning `{ error }` with an integer status 400–499 → **401**.
-  Status 0, a missing or non-numeric status, or 5xx → **503** (network
+- `getUser` returning `{ error }` with status 400, 401, 403 or 404 → **401**.
+  Any other status (408, 429 rate limit, other 4xx, 5xx), status 0, or a
+  missing or non-numeric status → **503**, so a rate limit never looks like a
+  bad token (network
   failures may come back as a returned `AuthRetryableFetchError` with status
   0, not a thrown error: **[UNVERIFIED]**, test against an unreachable URL in
   step 13).

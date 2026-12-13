@@ -51,9 +51,10 @@ export async function guard({ authorization, getUser, readRole, superAdminUserId
   if (res?.error) {
     // supabase-js may report a network failure as an error with status 0 or
     // none (AuthRetryableFetchError, [UNVERIFIED]): that is unavailable, not
-    // a bad token. Only a 4xx status means the token was refused.
+    // a bad token. Only 400/401/403/404 mean the token was refused; other
+    // 4xx such as 408 or 429 (rate limited) are "try later", not "sign out".
     const st = res.error.status;
-    const refused = Number.isInteger(st) && st >= 400 && st < 500;
+    const refused = [400, 401, 403, 404].includes(st);
     return refused ? deny(401, "unauthenticated") : deny(503, "auth_unavailable");
   }
   const user = res?.data?.user;

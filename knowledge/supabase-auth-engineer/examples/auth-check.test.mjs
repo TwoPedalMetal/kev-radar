@@ -61,12 +61,12 @@ test("getUser returns no user and no error -> 401", async () => {
   assert.equal((await run({ getUser: async () => undefined })).status, 401);
 });
 
-test("getUser error with status 0, missing or non-numeric status -> 503; 4xx -> 401", async () => {
+test("getUser error with status 0, missing, non-numeric, 408/429 or 5xx -> 503; 400/401/403/404 -> 401", async () => {
   const withErr = (error) => async () => ({ data: { user: null }, error });
-  for (const error of [{ status: 0 }, {}, { message: "fetch failed" }, { status: "500" }, { status: 502 }]) {
+  for (const error of [{ status: 0 }, {}, { message: "fetch failed" }, { status: "500" }, { status: 502 }, { status: 408 }, { status: 429 }]) {
     assert.equal((await run({ getUser: withErr(error) })).status, 503, JSON.stringify(error));
   }
-  for (const status of [400, 401, 403, 404, 429]) {
+  for (const status of [400, 401, 403, 404]) {
     assert.equal((await run({ getUser: withErr({ status }) })).status, 401, String(status));
   }
 });
