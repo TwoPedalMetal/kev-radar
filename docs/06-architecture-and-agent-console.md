@@ -93,8 +93,8 @@ responsive-web role because KEV Radar is not a PWA:
 | Responsive web expert (replaces mobile/PWA) | Layouts across phone/desktop, performance of the 1.9 MB feed | sonnet |
 | Security engineer | Secrets, auth, path lists, prompt injection, CSP | opus |
 | Agent-console engineer | Claude API and GitHub commits from functions, jobs, Blobs | opus |
-| UI designer (Sable, `ui-designer-apple-liquid-glass`) | Look | sonnet |
-| UX designer (Wren, `ux-designer-apple-hig`) | Flow | sonnet |
+| UI designer (Aloy, `ui-designer-apple-liquid-glass`) | Look | sonnet |
+| UX designer (Zelda, `ux-designer-apple-hig`) | Flow | sonnet |
 | QA engineer | Node and Playwright tests, accessibility | sonnet |
 | Netlify engineer | `netlify.toml`, functions config, deploy settings, credits | sonnet |
 | Vulnerability analyst (added by you) | Exposure preconditions per CVE from the CVE record and vendor advisories | opus |

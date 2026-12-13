@@ -1,5 +1,5 @@
 // Worked example: build the Agents page's list of agents from .claude/agents/*.md.
-// The page only needs name, description and the API model id; the body becomes the system prompt.
+// The page shows each agent's id, first name, model and personality; the body becomes the system prompt.
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -18,7 +18,10 @@ export function parseAgent(text) {
   }
   const model = MODEL_IDS[meta.model];
   if (!model) throw new Error(`unknown model ${meta.model}`);
-  return { name: meta.name, description: meta.description, model, systemPrompt: m[2].trim() };
+  const body = m[2].trim();
+  const firstName = body.match(/^You are ([A-Z][a-z]+), /)?.[1] ?? null;
+  const personality = body.match(/## Personality\n\n([^\n]+)/)?.[1] ?? null;
+  return { name: meta.name, firstName, personality, description: meta.description, model, systemPrompt: body };
 }
 
 export async function loadAgents(dir) {
