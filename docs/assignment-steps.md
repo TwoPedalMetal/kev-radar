@@ -61,7 +61,7 @@ load until the next one. Start a new Claude Code session on this repo. Typing
    headers, sample entries, how vendor picking and aliases work, and how due
    dates and ransomware use are worded for a small business.
 3. `@agent-security-engineer` (Snake): how strangers are stopped from changing
-   the app or spending API credits (public sign-up is on). Rules in order of
+   the app or spending API credits (sign-up opens to everyone later, D16/D18). Rules in order of
    importance, every environment variable and where it is set, and the things
    only you can do by hand.
 4. `@agent-responsive-web-engineer` (Faith): the checklist for a small phone
@@ -81,8 +81,9 @@ docs/decision-log.md Q1–Q8, Q10–Q15, Q17, Q19–Q22.
 
 ## Step 11: Add login: email, Google and one super admin
 
-**Goal:** only you can use the agents. Anyone may create an account (D16),
-but only the `super_admin` role can open the Agents page, chat, or Approve.
+**Goal:** only you can use the agents. Sign-ups stay off while you set up
+your admin account (D18); later anyone may create an account (D16), but only
+the `super_admin` role can open the Agents page, chat, or Approve.
 
 **Part A: one message to the orchestrator.** Answer the step 10 decisions
 at the top, then ask for:
@@ -91,8 +92,8 @@ at the top, then ask for:
 - A `profiles` table linked to `auth.users` with `role` (default `user`), RLS
   so people read only their own row and can never change their role.
 - The `saved_stacks` table with owner-only RLS (docs/08 § 5).
-- Every Netlify Function checks the Supabase access token and the role on
-  every request. Only the project URL and publishable key are used, never the
+- Every Netlify Function checks the Supabase access token with
+  `getUser` and reads the role on every request (D19). Only the project URL and publishable key are used, never the
   secret key.
 - agent-builder adds `supabase-auth-engineer` and `backend-engineer` (D17),
   each with skills, a knowledge folder with sourced notes and tested examples,
@@ -117,6 +118,11 @@ Supabase (supabase.com dashboard):
    `https://<your-site>.netlify.app/**` and `http://localhost:8888/**`.
 4. Authentication → Sign In / Providers → Google: copy the **Callback URL**.
 5. Authentication → Sign In / Providers → Email: keep "Confirm email" on.
+   Sign up with your own account, then turn **"Allow new users to sign up"
+   off** (D18). Run `supabase/manual/promote-super-admin.sql` for your
+   account and turn on MFA. Sign-ups stay off until a second, normal account
+   has been shown to get "no access" on the Agents page; you turn them on
+   before step 14.
 6. Run the Security Advisor after each migration (CLAUDE.md).
 
 Google Cloud (console.cloud.google.com):

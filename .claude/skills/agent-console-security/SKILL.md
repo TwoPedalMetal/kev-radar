@@ -6,7 +6,7 @@ user-invocable: false
 
 # Agents page security
 
-- **Who:** only a signed-in `super_admin`; checked server-side on every request; Approve also re-checks the session with `getUser`.
+- **Who:** only a signed-in `super_admin`; checked server-side on every request with `supabase.auth.getUser(token)` and a `profiles.role` read (D19); never `getClaims` or an unverified decode.
 - **Path allow-list for proposals:** `public/**`, `docs/**`, `test/**`, `README.md`.
 - **Deny-list (always refused):** `netlify/**`, `netlify.toml`, `.github/**`, `package.json`, `package-lock.json`, `.npmrc`, `CLAUDE.md`, `.claude/**`, `knowledge/**`, `_headers`, `_redirects`; any path with `..`, a leading `/`, a backslash or a symlink mode.
 - **Caps:** per-file and per-proposal size; Approve caps (per day, per month) under the credit budget; per-day message caps; a monthly background-job minutes budget; the Anthropic workspace spend limit as the hard stop.
