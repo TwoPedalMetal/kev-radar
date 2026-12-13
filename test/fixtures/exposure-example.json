@@ -1,0 +1,43 @@
+{
+  "vendor": "Fortinet",
+  "reviewed": "2026-12-13",
+  "questions": [
+    {
+      "id": "fortinet-fortios-sslvpn",
+      "text": "Is the SSL-VPN (web or tunnel mode) enabled on any FortiGate?",
+      "help": "Test fixture only: not a reviewed exposure question.",
+      "setsAsideWhenNo": ["CVE-2024-21762"],
+      "sources": ["https://nvd.nist.gov/vuln/detail/CVE-2024-21762"]
+    },
+    {
+      "id": "fortinet-fortios-sslvpn",
+      "text": "Duplicate id must be dropped",
+      "setsAsideWhenNo": ["CVE-2024-21762"],
+      "sources": ["https://example.com/"]
+    },
+    {
+      "id": "Bad ID!",
+      "text": "Bad id must be dropped",
+      "setsAsideWhenNo": ["CVE-2024-21762"],
+      "sources": ["https://example.com/"]
+    },
+    {
+      "id": "no-https-source",
+      "text": "Only a javascript: source, must be dropped",
+      "setsAsideWhenNo": ["CVE-2024-21762"],
+      "sources": ["javascript:alert(1)"]
+    },
+    {
+      "id": "bad-cve",
+      "text": "Bad CVE id, must be dropped",
+      "setsAsideWhenNo": ["CVE-24-1"],
+      "sources": ["https://example.com/"]
+    },
+    {
+      "id": "t1-fortinet--fortios",
+      "text": "Tier 1 prefix is reserved, must be dropped",
+      "setsAsideWhenNo": ["CVE-2024-21762"],
+      "sources": ["https://example.com/"]
+    }
+  ]
+}

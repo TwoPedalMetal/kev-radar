@@ -189,6 +189,10 @@ parallel, has them review each other, and produces a deploy-ready app.
 7. **Report:** which expert did what, which ran in parallel, and where they
    handed work to each other.
 
+**Already done (D20):** the Radar's data layer, `public/js/kev.mjs` with
+`test/kev.test.mjs`. Tell the orchestrator to build the UI on it rather than
+write a second one.
+
 The build order in docs/06 § 6 suggests the Radar first (no secrets, no
 functions), then the Agents page. Doing it as two stacked PRs is fine.
 

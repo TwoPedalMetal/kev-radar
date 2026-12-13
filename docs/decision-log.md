@@ -26,6 +26,7 @@ Status: **Decided** (rule already set, usually from CLAUDE.md or the brief),
 | D17 | A `backend-engineer` agent joins in step 11 (D14 trigger met by the `saved_stacks` table) | 2026-12-13 |
 | D18 | **Sign-ups stay off until the admin work is done.** "Allow new users to sign up" is off from the day the Supabase project is created. You turn it on by hand (D16) only after your super_admin account exists, MFA is on, and a second, normal account has been shown to get "no access" on the Agents page. At the latest before step 14's sign-up test | You, 2026-12-13 |
 | D19 | **Functions check the user with `supabase.auth.getUser(token)` on every request**, then read `profiles.role`. `getClaims` is not used. Supabase says `getUser` "should always be used when checking for user authorization on the server": it asks the Auth server, so a signed-out, deleted or banned user is refused at once. `getClaims` only checks the signature locally and trusts the token until it expires. The extra round trip (well under a second) doesn't matter: only the super_admin calls functions | 2026-12-13 [S41][S66] |
+| D20 | **KEV data layer built ahead of step 12** as one pure ES module, `public/js/kev.mjs` (no DOM, no network except an injectable `fetch`), tested by `test/kev.test.mjs`. It covers fetch (own 20 s deadline, 16 MB and 20,000-entry caps, `credentials: "omit"`, errors with a `kind` the UI can word), validation (real calendar dates, duplicate CVE ids dropped, only known fields copied), vendor index and aliases, filters, sorts, BOD 26-04 wording, Tier 1 questions, Tier 2 file validation and the answer rules of docs/08 § 4. It applies the current defaults of Q3 (newest first; due date as an option), Q4 (cve.org, NVD as second link) and Q6 (vendor picking with aliases); each is a one-line change if you choose otherwise. No page uses it yet and `netlify.toml` (CSP) is unchanged; step 12 wires the UI to it | 2026-12-13, done while you were offline; needs no secrets or backend |
 
 ## Proposed
 
@@ -43,6 +44,7 @@ Status: **Decided** (rule already set, usually from CLAUDE.md or the brief),
 | P10 | Blobs with strong consistency for jobs and proposals; idempotent background job | [S11][S12] |
 | P11 | 2 Netlify rate-limit rules (chat/jobs start; status) + own counters in Blobs | Free plan cap [S16] |
 | P12 | No Supabase secret key in Netlify at all (role read with the user's own token) | Fewer secrets |
+| P13 | The "Google Chrome" alias asks one Tier 1 question, "Do you use Google Chrome or another Chromium-based browser (for example Microsoft Edge, Brave or Opera)?", covering every Google product whose name contains "Chrom". Naming other Chromium browsers makes a mistaken "No" less likely, since a Chromium V8 bug usually reaches them too | Product names don't match how people talk (docs/01 § 3) |
 
 ## Open (decisions needed from you)
 
