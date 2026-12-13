@@ -87,9 +87,11 @@ untouched.
 
 ## 5. Things to set on the repo
 
-- Branch ruleset on `main`: block force pushes and deletions (works on
-  private repos on the Free plan **[UNVERIFIED]**: rulesets on private repos
-  may need GitHub Pro; check Settings → Rules when we get there). Don't
+- Branch ruleset on `main`: block force pushes and deletions. **Not
+  available while the repo is private on the Free plan**: checked
+  2026-12-13, the rulesets API answers 403 "Upgrade to GitHub Pro or make
+  this repository public" (classic branch protection has the same limit).
+  Add it if the repo is made public (step 16). Don't
   require pull requests or status checks without a bypass,
   or Approve's direct commit to `main` fails.
 - "Automatically delete head branches" on (CLAUDE.md setup step).
