@@ -1,0 +1,16 @@
+{
+  "vendor": "Ivanti",
+  "reviewed": "2026-12-13",
+  "questions": [
+    {
+      "id": "ivanti-sentry-mics-untrusted",
+      "text": "Can the Ivanti Sentry admin portal (MICS, usually port 8443) be reached from the internet or an untrusted network?",
+      "help": "Ivanti recommends limiting MICS to internal management networks and says the risk is low when port 8443 is not exposed to the internet.",
+      "setsAsideWhenNo": ["CVE-2023-38035"],
+      "sources": [
+        "https://forums.ivanti.com/s/article/CVE-2023-38035-API-Authentication-Bypass-on-Sentry-Administrator-Interface?language=en_US",
+        "https://nvd.nist.gov/vuln/detail/CVE-2023-38035"
+      ]
+    }
+  ]
+}

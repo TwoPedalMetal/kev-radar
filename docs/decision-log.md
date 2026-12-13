@@ -65,6 +65,11 @@ Status: **Decided** (rule already set, usually from CLAUDE.md or the brief),
 | D56 | **Tier 2 files** (was Q22): fetched lazily, only for picked vendors, after the feed has rendered. Authoring order stays the default: ransomware Known first, then added in the last 12 months, then your vendors | You (Faith's plan), 2026-12-13. No extra requests on the first view. Trade-off: Tier 2 questions appear a moment after the results |
 | D57 | **Performance budget** set after the first CPU-throttled (4–6×) Playwright run, e.g. first results within a few seconds; real-device check in step 14 | You (Faith's plan), 2026-12-13. A number from a measurement, not a guess. Trade-off: no budget until that run exists |
 | D58 | **Accepted risk: a stolen admin session can add a password** (Sora's step-11 review, finding 1). Supabase lets a signed-in OAuth user call `updateUser({ password })`; if that adds no `email` identity (**[UNVERIFIED]**), the D34 "exactly one Google identity" check still passes and the attacker can later sign in with email and password, without Google 2-step verification, keeping super_admin access after the stolen session ends. Rejected fixes: a trigger on `auth.users` refusing a password for the super_admin, and "Secure password change" in the dashboard. Extends D41 | You, 2026-12-13. Same reasoning as D41: class project, torn down after the semester (D45). What still limits it: D41's controls, the Approve cap (D46) and human diff review. Detection only: `select coalesce(encrypted_password,'') = ''` for the admin (in the promote script's rollback notes) shows whether a password was added. Can be revisited before wider use |
+| D59 | **Sign-in callback at `/agents/callback/`** (was P14): every sign-in redirect (Google, email confirmation, password reset) lands on `public/agents/callback/index.html`, inside the D29 protected set; the set-new-password form lives there too | You (step-12 request), 2026-12-13. Team recommendation accepted so the build is not blocked. An approved change can never rewrite the page that receives auth codes |
+| D60 | **Site URL = the exact callback URL** (was P15), and every `signUp` / `signInWithOAuth` / `resetPasswordForEmail` call names it as `redirectTo` | You (step-12 request), 2026-12-13. Team recommendation accepted so the build is not blocked. **[UNVERIFIED]** that Supabase accepts a path in Site URL; check in step 13 |
+| D61 | **No in-app account deletion** (was P16): the app offers "Delete my saved data" only; accounts are deleted by hand in the dashboard and all at teardown (D45) | You (step-12 request), 2026-12-13. Team recommendation accepted so the build is not blocked |
+| D62 | **`saved_stacks` content rules** (was P17): at most 200 vendor strings of 1–120 characters, answer keys `^[a-z0-9_-]{1,64}$`, values `yes` / `no` / `unsure` only. When the database size cap rejects a save, the page shows a clear message saying what to do (Snake F4) | You (step-12 request), 2026-12-13. Team recommendation accepted so the build is not blocked |
+| D63 | **Resources page** (was Q15): credit CISA and link the KEV page; no email addresses anywhere on the site | You (step-12 request), 2026-12-13. Team recommendation accepted so the build is not blocked |
 
 ## Proposed
 
@@ -83,10 +88,10 @@ Status: **Decided** (rule already set, usually from CLAUDE.md or the brief),
 | P11 | ~~2 Netlify rate-limit rules + own counters~~: decided, see D35, D44 | |
 | P12 | ~~No Supabase secret key in Netlify~~: decided, see D44 | |
 | P13 | ~~Chrome question wording~~: decided, see D21 | |
-| P14 | **Sign-in callback at `/agents/callback/`** (`public/agents/callback/index.html`) for every sign-in redirect (Google, email confirmation, password reset), inside the D29 protected set; the "set a new password" form lives there too. Rejected: `/auth/callback/`, which would need D23/D29 amended | Step 11 (Gordon, Snake). An approved change can never rewrite the page that receives auth codes. Normal users briefly see `/agents/` in the address bar. Doesn't close D41 same-origin theft |
-| P15 | **Site URL = the exact callback URL**, and every `signUp` / `signInWithOAuth` / `resetPasswordForEmail` call names it, so a missing or unlisted redirect never lands an auth code on `/` (Approve-writable) | Step 11 (Snake, Gordon). **[UNVERIFIED]** that Supabase accepts a path in Site URL; check in step 13 |
-| P16 | **No in-app account deletion:** the app offers "Delete my saved data" (RLS delete); accounts are deleted by hand in the dashboard and all at teardown (D45); the privacy note says so without a contact address. Rejected: a SECURITY DEFINER delete-account RPC (exposed definer function, writes behind Supabase Auth's back) and a function with the secret key (breaks D44) | Step 11 (Snake, Gordon, Isaac's notes). docs/08 § 5 promised account deletion; the publishable key can't delete an `auth.users` row |
-| P17 | **`saved_stacks` content CHECK:** at most 200 vendor strings of 1–120 characters, answer keys `^[a-z0-9_-]{1,64}$`, values `yes` / `no` / `unsure` only; `updated_at` set by a trigger | Step 11 (Snake). The browser writes the table directly, so "names and answer codes only" (docs/08 § 5) must be enforced in the database. Step 12's front end must use exactly these codes |
+| P14 | ~~Callback at /agents/callback/~~: decided, see D59 | |
+| P15 | ~~Site URL = callback URL~~: decided, see D60 | |
+| P16 | ~~No in-app account deletion~~: decided, see D61 | |
+| P17 | ~~saved_stacks content CHECK~~: decided, see D62 | |
 | P18 | **Custom SMTP before public sign-up** (docs/08 § 6): Supabase's built-in email sender is meant for testing **[UNVERIFIED]**; decide before sign-ups open (D16, D18) whether to add an SMTP provider or limit normal sign-up to Google until then | Step 11 (Gordon). A new outside service is a cost/scope decision for you |
 
 ## Open (decisions needed from you)
@@ -107,7 +112,7 @@ Status: **Decided** (rule already set, usually from CLAUDE.md or the brief),
 | Q12 | ~~Background-job compute budget~~ | Resolved: D36 |
 | Q13 | ~~GitHub token expiry~~ | Resolved: D37 |
 | Q14 | ~~Repo private or public~~ | Resolved: D44 |
-| Q15 | Credit CISA on the Resources page and link the KEV tip address, or no contact addresses on the site at all? | Default: credit CISA, link the KEV page, no email addresses |
+| Q15 | ~~Resources page contact addresses~~ | Resolved: D63 |
 | Q16 | ~~Assignment text~~ | Resolved: you shared the page [S44] |
 | Q17 | ~~Tests in GitHub Actions~~ | Resolved: D25 |
 | Q18 | ~~Sign-up policy~~ | Resolved: D16, D18 |

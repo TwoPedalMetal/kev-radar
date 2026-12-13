@@ -1,0 +1,42 @@
+{
+  "vendor": "SonicWall",
+  "reviewed": "2026-12-13",
+  "questions": [
+    {
+      "id": "sonicwall-sonicos-sslvpn-untrusted",
+      "text": "Can the SSLVPN service of any SonicWall firewall be reached from the internet or another untrusted network?",
+      "help": "Answer No only if SSLVPN is disabled on WAN and other untrusted zones, or limited to trusted source addresses. SMA 100 and SMA 1000 appliances are separate products.",
+      "setsAsideWhenNo": [
+        "CVE-2024-53704"
+      ],
+      "sources": [
+        "https://psirt.global.sonicwall.com/vuln-detail/SNWLID-2025-0003",
+        "https://nvd.nist.gov/vuln/detail/CVE-2024-53704"
+      ]
+    },
+    {
+      "id": "sonicwall-sonicos-mgmt-or-sslvpn-untrusted",
+      "text": "Can either the management page or the SSLVPN of any SonicWall firewall be reached from the internet or another untrusted network?",
+      "help": "Answer No only if both WAN management and SSLVPN are disabled from the internet or limited to trusted sources. SonicWall also advises changing local SSLVPN user passwords and turning on MFA.",
+      "setsAsideWhenNo": [
+        "CVE-2024-40766"
+      ],
+      "sources": [
+        "https://psirt.global.sonicwall.com/vuln-detail/SNWLID-2024-0015",
+        "https://nvd.nist.gov/vuln/detail/CVE-2024-40766"
+      ]
+    },
+    {
+      "id": "sonicwall-sma1000-amc-cmc-untrusted",
+      "text": "Can the Appliance Management Console (AMC) or Central Management Console (CMC) of any SMA 1000 appliance be reached from the internet or an untrusted network?",
+      "help": "Answer No only if access to the AMC and CMC is limited to trusted sources, as in SonicWall's workaround. This does not cover the SMA 1000 user portal (Work Place).",
+      "setsAsideWhenNo": [
+        "CVE-2025-23006"
+      ],
+      "sources": [
+        "https://psirt.global.sonicwall.com/vuln-detail/SNWLID-2025-0002",
+        "https://nvd.nist.gov/vuln/detail/CVE-2025-23006"
+      ]
+    }
+  ]
+}

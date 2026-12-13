@@ -8,12 +8,12 @@ adapted to the stricter ~30 s function cutoff we measured (CLAUDE.md).
 
 | Page | Who | Data | Functions used |
 |---|---|---|---|
-| **Radar** (home) | Anyone | KEV JSON from raw.githubusercontent.com, in the browser | None |
-| **How it works** | Anyone | Static text: what KEV is, what the federal due date means, limits of the app | None |
-| **Resources** | Anyone | Static links: CISA KEV, BOD 26-04, SSVC, vendor advisory pages | None |
+| **Radar** (home), `/` | Anyone | KEV JSON from raw.githubusercontent.com, in the browser | None |
+| **How it works**, `/how-it-works/` | Anyone | Static text: what KEV is, what the federal due date means, limits of the app | None |
+| **Resources**, `/resources/` | Anyone | Static links: CISA KEV, BOD 26-04, SSVC, vendor advisory pages | None |
 | **Agents** (Agent Console), `public/agents/index.html` at `/agents/` (D29) | Signed-in super_admin only | Chat, proposals, diffs | chat, job start, job status, approve |
-| Sign in / Account | Anyone with an account (admin: Google only, D34) | Supabase Auth (email/password, Google); saved lists in `saved_stacks` (D15, D55) | None (Supabase direct) |
-| Sign-in callback, `public/agents/callback/index.html` at `/agents/callback/` (P14) | Anyone signing in | Receives every sign-in redirect (Google, email confirmation, password reset); rules in [09](09-auth-check.md) § 5 | None (Supabase direct) |
+| Sign in / Account, `public/account/index.html` at `/account/` | Anyone with an account (admin: Google only, D34) | Supabase Auth (email/password, Google); saved lists in `saved_stacks` (D15, D55) | None (Supabase direct) |
+| Sign-in callback, `public/agents/callback/index.html` at `/agents/callback/` (D59) | Anyone signing in | Receives every sign-in redirect (Google, email confirmation, password reset); rules in [09](09-auth-check.md) § 5 | None (Supabase direct) |
 
 Responsive (mobile first), no PWA: no manifest install prompt, no service
 worker, no offline mode.
@@ -30,23 +30,31 @@ under `public/agents/**` resolves inside that set. Links to the page always
 use `/agents/` with the trailing slash. The sign-in callback page,
 `public/agents/callback/`, is part of `public/agents/**` and serves every
 sign-in redirect, so Approve can't rewrite the page that receives auth codes
-(P14).
+(D59).
 
 ## 2. Radar page behaviour
 
 1. Fetch the KEV JSON once per visit; show "catalog version X, released Y".
    On failure, show an error with a retry button.
 2. Validate each entry (doc 01 § 6) and drop malformed ones.
-3. Vendor picker built from the data (305 vendors) with search, plus a
-   small alias table (e.g. "Chrome" → Google products containing "Chrom").
-   Optional product filter within a vendor. Choices saved in `localStorage`.
-4. Results table/cards for the chosen vendors: CVE (link), vendor/product,
-   name, date added, CISA federal due date (with "past" badge), ransomware
-   use, forensic triage flag, required action, short description.
+3. Search-first vendor picker (D51): at most 30 matches plus "N more, keep
+   typing", removable chips, a "Most common" list, and the alias table
+   (e.g. "Chrome" → Google products containing "Chrom"). Saved lists stay in
+   `localStorage`; saving to the account (`saved_stacks`) is opt-in (D55).
+4. Results as a card list, not a table (D49), for the chosen vendors: CVE
+   (link), vendor/product, name, date added, CISA federal due date (with a
+   "past" badge), ransomware use, `forensicTriage` badge, `requiredAction` in
+   `<details>` (D48). 25 shown, then "Show 25 more" (D50). Exposure
+   checklist: Tier 1 questions built in the browser, Tier 2 fetched lazily
+   from `/data/exposure/tier2/` (D56).
 5. Default sort (decision D28): newest added first, with filters for
    "ransomware: Known" and "added in last 30/90 days"; due date as an
    optional sort.
 6. All text through `textContent`; links built from validated values.
+7. Module map (step 12): `public/js/kev.mjs` is the only data layer (D20);
+   pure logic in `picker.mjs`, `paging.mjs`, `exposure.mjs`,
+   `saved-lists.mjs` and `auth.mjs`; DOM code in `radar.mjs` and
+   `radar-*.mjs`; `config.mjs` is protected (D29).
 
 ## 3. Agent Console flow
 
@@ -154,7 +162,7 @@ function imports it.
 | Same-origin session theft | The Agents page itself can't be rewritten (D29), but all pages share one origin: an approved change to any other allowed page or script under `public/` (e.g. a Radar or Account script) can read the Supabase session from `localStorage` when the admin visits those pages (a service worker registered from an allowed script can't take over `/agents/`: the CSP sets `worker-src 'none'` and `child-src 'none'`, D30). The proposed mitigation (session in `sessionStorage` under the Agents page's own key, plus a separate browser profile for admin work) was **declined; the owner accepted the residual risk** (D41; the app is torn down after the semester, D45). Human diff review stays the main control |
 | Someone else signs up | Sign-ups off until the admin setup is tested (D18); the admin is Google-only (D34), and a new Google account must be shown to be refused while sign-ups are off **[UNVERIFIED]**; no CAPTCHA (D42), relying on Supabase's built-in auth rate limits **[UNVERIFIED]**; redirect URLs exact, no wildcards (D39); role check is the real gate |
 | Role escalation through sign-up metadata (F2, D44) | The sign-up trigger (`private.handle_new_user`, not callable through the API) inserts the literal `'user'` and never reads `raw_user_meta_data` (which the user controls, e.g. `options.data.role = 'super_admin'`); no insert, update or delete policies on `profiles`, all privileges revoked from `anon` and `authenticated` and only SELECT granted back; at most one `super_admin` (unique index); `super_admin` set only by hand with `supabase/manual/promote-super-admin.sql`; plus the `SUPER_ADMIN_USER_ID` check. Tested in PGlite (`knowledge/backend-engineer/examples/sql-harness.mjs`) and by static tests (`test/supabase-migrations.test.mjs`) |
-| Auth code lands on an Approve-writable page | Callback at `/agents/callback/` inside the protected set (P14); every auth call names it; Site URL = callback URL (P15, **[UNVERIFIED]**); PKCE; `detectSessionInUrl` only on the callback; no open redirect ([09](09-auth-check.md) § 5) |
+| Auth code lands on an Approve-writable page | Callback at `/agents/callback/` inside the protected set (D59); every auth call names it; Site URL = callback URL (D60, **[UNVERIFIED]**); PKCE; `detectSessionInUrl: false` everywhere, one explicit code exchange on the callback; no open redirect ([09](09-auth-check.md) § 5) |
 | Forged background-job trigger (F1, D32) | The background function's URL is public, so anyone could POST to it and start a paid Claude run. `jobs-start` (after the guard) stores the job with `onlyIfNew` and sends `{jobId, sig}` with `sig = HMAC-SHA256(JOB_TRIGGER_SECRET, jobId + "." + createdAt)`. The background function checks production context and env vars, a body ≤ 1 KB, `jobId` format, `sig` with `timingSafeEqual`, and that the job (strong read) is `queued` and under 5 minutes old; it claims it with `onlyIfMatch` (a retry of a `running` job is marked failed, not re-run) and enforces its own 10-minute deadline (D36). Any failed check exits with no side effects. **[UNVERIFIED]** whether the default `/.netlify/functions/<name>` path stays reachable when `config.path` is set; assume it does |
 | Host-header SSRF of the trigger (F4, D32) | `jobs-start` builds the background URL from Netlify's `URL` variable, never from the request's `Host` header (which would send the call, and the signature, to an attacker's server); `URL` missing → 503 |
 | Approved code runs locally or in CI (F3, D40) | Approve may write `test/**` and `public/js/*.mjs`, which `npm test` runs in Node on the owner's PC and in CI. Read every such diff as code that runs on your PC, and run `npm test` after an Approve only once you've read the commit. CI: `permissions: contents: read`, actions pinned by SHA, no `pull_request_target`, repo workflow permissions read-only |
@@ -177,7 +185,7 @@ function imports it.
 | 9 | Models and personalities → `docs/agent-brains.md` | Same repo |
 | 10 | Interview the architect, KEV API, security and responsive-web experts (screenshots for hand-in) | **New Claude Code session**: agents created in a session may not load until the next one [S44] |
 | 11 | Supabase SQL in `supabase/migrations/` (run by hand, in order) and `supabase/manual/`; guard spec [09](09-auth-check.md); supabase-auth-engineer and backend-engineer agents (D17). The callback page and guard code are built in step 12 | Orchestrator |
-| 12 | Orchestrator builds the app in waves (Radar first: no secrets, no functions) | Orchestrator |
+| 12 | Orchestrator builds the app in waves: PR A = Radar, sign-in, How it works, Resources, `netlify.toml`; PR B (stacked) = Agents page and functions ([step-12-plan.md](step-12-plan.md)) | Orchestrator |
 | 13–15 | Deploy, keys, test, change the app from the Agents page | You + Netlify |
 
 Each step is one PR (CLAUDE.md), not a push to `main` as in the assignment.

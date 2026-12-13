@@ -3,16 +3,121 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>project</title>
-  <meta name="description" content="TODO: one-sentence description of this project.">
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
+  <title>KEV Radar</title>
+  <meta name="description" content="Pick the vendors you use and see which vulnerabilities CISA says attackers are already exploiting.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/layout.css">
 </head>
 <body>
-  <main>
-    <h1>&gt; project_</h1>
-    <p>Placeholder page. Replace with the project.</p>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="site-header">
+    <div class="site-header__inner">
+      <a class="brand" href="/">KEV Radar</a>
+      <nav class="site-nav" aria-label="Main">
+        <ul>
+          <li><a href="/" aria-current="page">Radar</a></li>
+          <li><a href="/how-it-works/">How it works</a></li>
+          <li><a href="/resources/">Resources</a></li>
+          <li><a href="/account/">Account</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="page" tabindex="-1">
+    <h1>Which known exploited vulnerabilities affect the products you use?</h1>
+    <p class="lead">Pick the vendors you use. KEV Radar lists the vulnerabilities CISA says attackers are already using.</p>
+    <details class="disclosure">
+      <summary>What is KEV?</summary>
+      <p>KEV is CISA's catalog of security flaws (CVEs) that attackers are already using. CVE is just the flaw's ID number.</p>
+    </details>
+
+    <p id="load-status" class="status" role="status" tabindex="-1">Loading the CISA catalog…</p>
+    <div id="load-error" class="alert alert--error" role="alert" hidden>
+      <p id="load-error-text"></p>
+      <p id="load-error-detail" class="field__hint" hidden></p>
+      <div class="alert__actions"><button id="retry" class="btn btn--primary" type="button">Retry</button></div>
+    </div>
+    <noscript><p class="alert">KEV Radar needs JavaScript to read the CISA catalog.</p></noscript>
+    <p id="announce" class="visually-hidden" role="status"></p>
+
+    <section id="picker" class="section" aria-labelledby="picker-heading">
+      <h2 id="picker-heading">Choose vendors</h2>
+      <div class="field">
+        <label class="field__label" for="vendor-search">Search vendors</label>
+        <p id="vendor-search-hint" class="field__hint">Waiting for the catalog.</p>
+        <input id="vendor-search" class="input" type="search" autocomplete="off" spellcheck="false" disabled aria-describedby="vendor-search-hint">
+      </div>
+      <div id="picker-suggestions"></div>
+      <div id="picker-matches"></div>
+    </section>
+
+    <section id="vendors" class="section" aria-labelledby="vendors-heading" hidden>
+      <h2 id="vendors-heading">Your vendors (0)</h2>
+      <ul id="chips" class="chip-list"></ul>
+      <p class="row"><button id="clear-all" class="btn btn--secondary" type="button" hidden>Clear all</button></p>
+      <div id="saved-panel"></div>
+    </section>
+
+    <p id="empty-state" class="status empty-state">Choose the vendors you use to see their known exploited vulnerabilities.</p>
+
+    <section id="results" class="section" aria-labelledby="results-heading" hidden>
+      <div id="results-status" class="results-status" role="status">
+        <h2 id="results-heading" tabindex="-1"></h2>
+        <p id="results-extra" class="results-extra" hidden></p>
+      </div>
+      <p id="set-aside-note" class="field__hint" hidden>Set aside doesn't mean fixed. If your answers change, change them here.</p>
+      <p class="field__hint"><span id="due-explanation"></span> <a href="/how-it-works/">How it works</a></p>
+
+      <div id="exposure-wrap">
+        <p id="tier2-status" class="status" role="status" hidden></p>
+        <p id="tier2-notes" class="field__hint" hidden></p>
+        <div id="exposure"></div>
+      </div>
+
+      <div id="results-body">
+        <div id="controls" class="controls">
+          <div class="field">
+            <label class="field__label" for="sort">Sort</label>
+            <select id="sort" class="input">
+              <option value="newest">Newest added</option>
+              <option value="dueDate">CISA federal due date, latest first</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field__label" for="added">Added</label>
+            <select id="added" class="input">
+              <option value="0">Any time</option>
+              <option value="30">Last 30 days</option>
+              <option value="90">Last 90 days</option>
+            </select>
+          </div>
+          <div class="field field--check">
+            <label class="check" for="ransomware-only"><input id="ransomware-only" type="checkbox"> <span>Ransomware use confirmed only</span></label>
+          </div>
+        </div>
+        <div id="result-empty" hidden></div>
+        <div id="result-head" class="result-head" aria-hidden="true" hidden>
+          <span>CVE</span><span>Product</span><span>Added</span><span>CISA federal due date</span><span>Flags</span>
+        </div>
+        <ul id="cards" class="card-list"></ul>
+        <div id="paging" class="paging" hidden>
+          <p id="showing" class="status" role="status" tabindex="-1"></p>
+          <button id="show-more" class="btn btn--secondary" type="button"></button>
+        </div>
+        <details id="set-aside" class="disclosure set-aside" hidden>
+          <summary id="set-aside-summary"></summary>
+          <div id="set-aside-body"></div>
+        </details>
+      </div>
+    </section>
   </main>
-  <script src="app.js"></script>
+
+  <footer class="site-footer">
+    <p>Data: CISA Known Exploited Vulnerabilities catalog. <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" rel="noopener noreferrer">CISA KEV catalog</a></p>
+  </footer>
+  <script type="module" src="/js/radar.mjs"></script>
 </body>
 </html>

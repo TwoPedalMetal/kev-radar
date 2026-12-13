@@ -104,9 +104,16 @@ Rules for the step-12 code (security and architecture review, step 11):
    owner checks in step 13.
 3. **PKCE, set explicitly:** `flowType: 'pkce'` (the default is
    **[UNVERIFIED]**; implicit flow would put tokens in the URL fragment).
-4. **Only the callback page reads the URL:** `detectSessionInUrl: true` there
-   and `false` on every client created from `public/js/**`.
-5. **Clean the URL:** after the exchange, `history.replaceState` removes
+4. **Only the callback page reads the URL, and no client auto-detects it:**
+   `detectSessionInUrl: false` on every client, the callback page included;
+   the callback parses `code` with a strict format check, cleans the URL and
+   then calls `exchangeCodeForSession` exactly once. (Changed in step 12,
+   Sora, accepted by security-engineer: with auto-detect on, supabase-js
+   2.119.2 silently skips the exchange when the PKCE verifier is missing, so
+   rule 8 would never show.) Keep `experimental.appendPkceFlowIdToRedirects`
+   off; if it is ever turned on, read `sb_flow_id` before `replaceState` and
+   pass it as `{ flowId }`.
+5. **Clean the URL:** before any network call, `history.replaceState` removes
    `code`, `error`, `error_code` and `error_description`. Errors are shown
    with `textContent` only.
 6. **No open redirect:** afterwards go only to a fixed same-origin target,

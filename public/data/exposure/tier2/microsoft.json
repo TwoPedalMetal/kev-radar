@@ -1,0 +1,48 @@
+{
+  "vendor": "Microsoft",
+  "reviewed": "2026-12-13",
+  "questions": [
+    {
+      "id": "microsoft-sharepoint-server-onprem",
+      "text": "Do you run SharePoint Server on your own servers (on-premises or on your own cloud virtual machines)?",
+      "help": "Answer No if you only use SharePoint Online in Microsoft 365. Microsoft lists these flaws for on-premises SharePoint Server 2016, 2019 and Subscription Edition only.",
+      "setsAsideWhenNo": [
+        "CVE-2026-45659",
+        "CVE-2025-53770",
+        "CVE-2025-49704",
+        "CVE-2025-49706"
+      ],
+      "sources": [
+        "https://www.microsoft.com/en-us/security/blog/2025/07/22/disrupting-active-exploitation-of-on-premises-sharepoint-vulnerabilities/",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-45659",
+        "https://nvd.nist.gov/vuln/detail/CVE-2025-53770",
+        "https://nvd.nist.gov/vuln/detail/CVE-2025-49704",
+        "https://nvd.nist.gov/vuln/detail/CVE-2025-49706"
+      ]
+    },
+    {
+      "id": "microsoft-exchange-server-onprem",
+      "text": "Is Microsoft Exchange Server installed on any of your servers, including one kept only for hybrid management?",
+      "help": "Answer No only if all mail is in Exchange Online (Microsoft 365) and no Exchange Server 2013, 2016 or 2019 is installed anywhere. An attacker needs any valid mailbox account, so one stolen password is enough.",
+      "setsAsideWhenNo": [
+        "CVE-2023-21529"
+      ],
+      "sources": [
+        "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2023-21529",
+        "https://nvd.nist.gov/vuln/detail/CVE-2023-21529"
+      ]
+    },
+    {
+      "id": "microsoft-windows-11-24h2-or-server-2025",
+      "text": "Do you have any computers running Windows 11 version 24H2 or later, or Windows Server 2025 or later?",
+      "help": "Run winver on each machine to see the version. This flaw lets someone who can already run code on the machine become administrator. Older Windows versions are outside Microsoft's affected list for this CVE.",
+      "setsAsideWhenNo": [
+        "CVE-2025-60710"
+      ],
+      "sources": [
+        "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2025-60710",
+        "https://nvd.nist.gov/vuln/detail/CVE-2025-60710"
+      ]
+    }
+  ]
+}

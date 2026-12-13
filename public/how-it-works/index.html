@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How KEV Radar works</title>
+  <meta name="description" content="What KEV Radar does, where its data comes from and what it stores.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/layout.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="site-header">
+    <div class="site-header__inner">
+      <a class="brand" href="/">KEV Radar</a>
+      <nav class="site-nav" aria-label="Main">
+        <ul>
+          <li><a href="/">Radar</a></li>
+          <li><a href="/how-it-works/" aria-current="page">How it works</a></li>
+          <li><a href="/resources/">Resources</a></li>
+          <li><a href="/account/">Account</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="page prose" tabindex="-1">
+    <h1>How KEV Radar works</h1>
+    <section>
+      <h2>What this is</h2>
+      <p>KEV Radar helps a small business see which security flaws attackers are already using, for the products it runs. You pick vendors and read the results.</p>
+    </section>
+    <section>
+      <h2>Where the data comes from</h2>
+      <p>The list is the Known Exploited Vulnerabilities (KEV) catalog from CISA, the US cybersecurity agency. Your browser downloads it directly from CISA's public GitHub data. KEV Radar adds nothing to it. A CVE is a flaw's ID number, like CVE-2024-12345.</p>
+    </section>
+    <section>
+      <h2>What the due dates mean</h2>
+      <p>CISA sets a federal due date for each entry under Binding Operational Directive (BOD) 26-04. It applies to US federal civilian agencies, not to private businesses, so it isn't a deadline for you. Every entry is already being exploited, so fix what applies to you as soon as you can.</p>
+      <p>Entries marked "Past the CISA federal due date" are past CISA's federal due date. Most entries are, because CISA added them some time ago. That doesn't make them old news: a flaw that is still unpatched can still be used against you.</p>
+      <p>CISA recommends that every organisation, not only federal agencies, make fixing the vulnerabilities in the Known Exploited Vulnerabilities (KEV) catalog a priority. It isn't the only list that matters, so keep up with your vendors' security advisories too.</p>
+      <p>BOD 26-04 replaced the earlier directive BOD 22-01 on 2026-06-10. Some CISA action text still names BOD 22-01; the action is unchanged.</p>
+    </section>
+    <section>
+      <h2>What "may affect you" means</h2>
+      <p>The catalog names vendors and products, not versions or settings. An entry may affect you if you run the product. Your vendor's advisory says which versions and settings are affected.</p>
+      <p>The checklist helps you narrow the list by what you run. Only 'No' answers set an entry aside, and set-aside entries stay visible. If none of the conditions apply, risk is lower, but fixing is still advised.</p>
+    </section>
+    <section>
+      <h2>The ransomware and forensic flags</h2>
+      <p>Ransomware use 'confirmed' means CISA has seen ransomware groups use the flaw. 'Not confirmed' doesn't mean it isn't used. 'Check for signs of compromise' means CISA asks federal agencies to look for an attacker who may already be inside, as well as updating. It doesn't mean you've been attacked.</p>
+    </section>
+    <section>
+      <h2>What is stored, and where</h2>
+      <ul>
+        <li>Visiting and browsing: nothing is stored or sent to a server by KEV Radar. The catalog is downloaded once per visit and not kept.</li>
+        <li>Saved list in this browser: only if you choose Save list. Your vendor names and answers stay on this device.</li>
+        <li>Saved list in an account: only if you sign in and turn it on. Vendor names and Yes, No and Not sure answers are stored in the account database, and only you can read them. You can delete them any time with Delete my saved data.</li>
+        <li>Accounts: sign-in is by email and password or Google. Accounts can't be deleted from the site yet.</li>
+        <li>No tracking, no ads.</li>
+      </ul>
+    </section>
+    <section>
+      <h2>Limits</h2>
+      <p>KEV is not a complete list of risks, and KEV Radar is not security advice or a scan of your systems. It can't tell what you run. If you're unsure, ask your IT provider or the vendor.</p>
+    </section>
+    <section>
+      <h2>The agent team behind it</h2>
+      <p>KEV Radar is built and maintained by a small team of AI assistants, each with one job: research, design, accessibility, security, testing and so on. A human reviews and approves every change before it goes live.</p>
+    </section>
+    <section>
+      <h2>Glossary</h2>
+      <dl class="glossary">
+        <dt>KEV</dt><dd>CISA's Known Exploited Vulnerabilities catalog: security flaws that attackers are already using.</dd>
+        <dt>CVE</dt><dd>The ID number of a security flaw, like CVE-2024-12345.</dd>
+        <dt>BOD 26-04</dt><dd>The CISA directive, issued 2026-06-10, that sets federal due dates and replaced BOD 22-01.</dd>
+        <dt>Ransomware use</dt><dd>'Confirmed' means CISA has seen ransomware groups use the flaw; 'not confirmed' doesn't mean it isn't used.</dd>
+        <dt>Forensic triage</dt><dd>CISA asks federal agencies to check for signs that an attacker is already inside, as well as updating.</dd>
+      </dl>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <p>Data: CISA Known Exploited Vulnerabilities catalog. <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" rel="noopener noreferrer">CISA KEV catalog</a></p>
+  </footer>
+</body>
+</html>

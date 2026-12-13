@@ -1,28 +1,74 @@
-# Static site: no build step. Only public/ is deployed, so repo files
-# like README.md and CLAUDE.md are never served.
+# KEV Radar: static site in public/ plus (PR B) Netlify Functions for the
+# Agents page. No build command: nothing from the repo runs in the build,
+# because the build can read every secret on the Free plan (D44 R7;
+# test/site.test.mjs enforces it). Only public/ is deployed, so README.md,
+# CLAUDE.md and docs/ are never served.
 [build]
   publish = "public"
-  # Uncomment to skip the build (and the 15-credit production deploy) when a
-  # merge changes nothing that ships, e.g. docs or tests only. Exit 0 = skip,
+  # Skip the build (and its 15-credit production deploy) when a merge changes
+  # nothing that ships, e.g. docs, tests or supabase/ only. Exit 0 = skip,
   # exit 1 = build. The first check makes the very first build run; `|| exit 1`
-  # builds on any git error. Keep the path list equal to what the build reads
-  # or publishes (add netlify, scripts, package*.json etc. when they exist).
-  # ignore = '[ -n "$CACHED_COMMIT_REF" ] && git diff --quiet "$CACHED_COMMIT_REF" "$COMMIT_REF" -- public netlify.toml || exit 1'
+  # builds on any git error. The path list must equal what the build reads or
+  # publishes: the site (public), this file, the functions (netlify),
+  # package files (dependencies the functions bundle) and the files bundled by
+  # [functions] included_files (agent prompts, skills, knowledge). It must NOT
+  # include supabase/ (SQL is applied by hand, never by a deploy).
+  # test/netlify-config.test.mjs checks this list.
+  ignore = '[ -n "$CACHED_COMMIT_REF" ] && git diff --quiet "$CACHED_COMMIT_REF" "$COMMIT_REF" -- public netlify.toml netlify package.json package-lock.json .npmrc .nvmrc .claude/agents .claude/skills knowledge || exit 1'
 
-# Uncomment if the site needs server-side code (e.g. to keep an API key
-# out of the browser). Each file in netlify/functions/ becomes a function.
+# PR B (the Agents page) turns this on together with netlify/functions/.
+# Left commented in PR A because the directory doesn't exist yet. Config
+# only: rate-limit rules live in each function's exported config (Free
+# plan: 2 rules), not here.
 # [functions]
 #   directory = "netlify/functions"
+#   node_bundler = "esbuild"
+#   # Agent prompts, skills and knowledge are read by functions, never served.
+#   included_files = [".claude/agents/*.md", ".claude/skills/**/*.md", "knowledge/**/*.md"]
 # Synchronous functions were cut off at ~30 s in practice (docs say 60 s):
 # keep each call under 25 s, and use a background function for longer work.
-# See CLAUDE.md, "Netlify".
 
-# Security headers. CSP only allows this site's own files. If the site calls
-# external APIs, add each API host to connect-src, e.g.
-#   connect-src 'self' https://api.example.com
+# Security headers for every page. The CSP allows only this site's own files
+# plus two connections: the KEV feed on GitHub (D53) and the Supabase project
+# (sign-in and saved lists). Owner, step 13: replace YOUR-PROJECT-REF with the
+# Supabase project ref, i.e. the exact host in the project URL (no wildcard).
+# Until then sign-in is "not configured" and the CSP blocks the placeholder.
+# worker-src/child-src 'none' stay (D30: no service or web workers).
+# No upgrade-insecure-requests (would break http://localhost dev) and no
+# HSTS here: Netlify serves its own domains over HTTPS only, and a bad HSTS
+# value is hard to undo.
 [[headers]]
   for = "/*"
   [headers.values]
-    Content-Security-Policy = "default-src 'self'; connect-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; worker-src 'none'; child-src 'none'"
+    Content-Security-Policy = "default-src 'self'; connect-src 'self' https://raw.githubusercontent.com https://YOUR-PROJECT-REF.supabase.co; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; worker-src 'none'; child-src 'none'"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "no-referrer"
+    X-Frame-Options = "DENY"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+    Cross-Origin-Opener-Policy = "same-origin"
+
+# Signed-in pages hold a session and admin tools: never cache them.
+[[headers]]
+  for = "/agents/*"
+  [headers.values]
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/account/*"
+  [headers.values]
+    Cache-Control = "no-store"
+
+# Exposure data: Netlify serves .json as application/json by default, and
+# there is deliberately no [[redirects]] rule (no SPA fallback), so a missing
+# file is a real 404. nosniff comes from the /* block.
+# Static data and the pinned supabase-js bundle: short cache so a deploy
+# shows up within the hour (files aren't content-hashed).
+[[headers]]
+  for = "/data/*"
+  [headers.values]
+    Cache-Control = "public, max-age=3600"
+
+[[headers]]
+  for = "/vendor/*"
+  [headers.values]
+    Cache-Control = "public, max-age=3600"

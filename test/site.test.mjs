@@ -6,8 +6,22 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
+import { join, relative } from "node:path";
 
-const pages = readdirSync("public").filter((f) => f.endsWith(".html"));
+// Every .html file under public/, including pages in subfolders
+// (public/account/index.html, public/agents/callback/index.html ...).
+// Vendored bundles are not pages and hold no HTML.
+function htmlFiles(dir) {
+  const out = [];
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, e.name);
+    if (e.isDirectory()) out.push(...htmlFiles(p));
+    else if (e.name.endsWith(".html")) out.push(relative("public", p).split("\\").join("/"));
+  }
+  return out;
+}
+
+const pages = htmlFiles("public");
 
 test("public/ has an index.html", () => {
   assert.ok(pages.includes("index.html"));

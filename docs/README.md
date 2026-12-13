@@ -1,7 +1,8 @@
 # KEV Radar — research (step 5)
 
 Researched 2026-12-13. The first app code is the KEV data layer,
-`public/js/kev.mjs` (D20); no page uses it yet. Each document cites
+`public/js/kev.mjs` (D20); step 12 builds the Radar, sign-in, How it works
+and Resources on it. Each document cites
 its sources inline as `[S#]` (listed in [sources.md](sources.md)) and marks
 anything not confirmed in an official source **[UNVERIFIED]**.
 
@@ -37,6 +38,7 @@ a How it works page and a Resources page.
 | — | Agent names, models and personalities (assignment step 9) | [agent-brains.md](agent-brains.md) |
 | — | Assignment steps 10–16: what each asks and how to do it for KEV Radar | [assignment-steps.md](assignment-steps.md) |
 | — | Step 10 interview prompts (copy and paste) and screenshot tips | [step-10-interviews.md](step-10-interviews.md) |
+| — | Step 12: the build request, the orchestrator's wave plan, the UX spec | [step-12-request.md](step-12-request.md), [step-12-plan.md](step-12-plan.md), [design/ux-spec.md](design/ux-spec.md) |
 | — | Sources with URLs and dates | [sources.md](sources.md) |
 | — | Decisions: decided, proposed, open | [decision-log.md](decision-log.md) |
 
@@ -55,8 +57,8 @@ a How it works page and a Resources page.
 4. **Product names don't match how people search**: Chrome appears as
    `Google / Chromium V8` and similar. Vendor-level picking plus aliases [S1].
 5. **The feed is browser-friendly**: CORS `*`, 1.9 MB, `max-age=300`, served
-   as `text/plain` [S1]. CSP `connect-src` must add
-   `https://raw.githubusercontent.com`.
+   as `text/plain` [S1]. CSP `connect-src` includes
+   `https://raw.githubusercontent.com` (D53).
 6. **Netlify documents 60 s for functions, we measured ~30 s.** Chat streams
    with a 25 s deadline; long agent turns run as background functions (15
    min, retried twice on error, 256 KB payload) with results in Blobs using
@@ -82,6 +84,11 @@ a How it works page and a Resources page.
     Approve needs a cap [S17][S18].
 
 ## Next step
+
+Step 12 is in progress (PR A: Radar and sign-in; PR B: Agents page and
+functions). Next: step 13, deploy on Netlify (root README, "Deploy").
+
+Earlier steps:
 
 Step 8 is done: every agent has `knowledge/<agent>/` (README, `docs/` with
 source and retrieval date, `examples/` that were run) and a "Before you
