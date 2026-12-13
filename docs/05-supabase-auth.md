@@ -31,6 +31,31 @@ official source.
   "disable sign-ups" also blocks first-time Google sign-ins; it should, but
   test it with a second Google account before relying on it. The role check
   (§ 4) is the real gate either way.
+- **The admin signs in with Google only** (D34): the super_admin account has only a
+  Google identity, no password, and that Google account has 2-step
+  verification on. This partly substitutes for the MFA rejected in D26 (it
+  protects sign-in, not a session already stolen). The function guard also
+  checks `user.id === SUPER_ADMIN_USER_ID` and that the user's identities
+  are exactly one Google identity (**[UNVERIFIED]** exact field names in the
+  `getUser` response). Don't rely on `app_metadata.provider` alone: it
+  records the first provider and stays `google` if another identity is
+  linked later. Supabase links identities with the same email
+  automatically, so an email/password identity for the admin's address would
+  bypass Google 2-step verification; any extra identity fails closed (403).
+  Keep "Confirm email" on and manual identity linking off.
+- **Creating the admin** (D18, D34): with sign-ups off, turn them on for the
+  one Google sign-in that creates the admin account, turn them off again
+  straight away, then promote it with `supabase/manual/promote-super-admin.sql`
+  and copy its user id into `SUPER_ADMIN_USER_ID` (a later deploy is needed
+  to pick it up; until then the functions answer 503). Then test that a
+  second, new Google account is refused while sign-ups are off
+  (**[UNVERIFIED]** above).
+  Trade-off: if the Google account is locked or Google sign-in breaks, the
+  admin is locked out until fixed by hand in SQL.
+- **No CAPTCHA** on sign-up (D42): rely on Supabase's built-in
+  auth rate limits (**[UNVERIFIED]**: not checked in the docs), plus the
+  size limits on `saved_stacks` (§ 3). Adding one later needs CSP changes and
+  a third-party script.
 
 ## 3. Row Level Security [S38]
 
@@ -43,6 +68,10 @@ official source.
 - Role-check helper functions should be `security definer` with a fixed
   `search_path`, so policies don't recurse into the protected table.
 - Run the dashboard's **Security Advisor** after every migration (CLAUDE.md).
+- **`saved_stacks`** (table in [08](08-exposure-checklist.md) § 5): add
+  `CHECK` size limits on its columns and a per-user row cap (`user_id` as
+  primary key: one row per user), so a
+  stranger who signs up can't fill the free database (D44).
 
 ## 4. Where the role lives: two options
 
@@ -57,7 +86,16 @@ alter table public.profiles enable row level security;
 create policy "read own profile" on public.profiles
   for select to authenticated using ((select auth.uid()) = id);
 -- no insert/update/delete policies: users can't change their role
+revoke insert, update, delete on public.profiles from anon, authenticated;
 ```
+
+The row is created by a `security definer` sign-up trigger on `auth.users`
+with a fixed `search_path` that inserts the **literal** `'user'`. It must
+never read `raw_user_meta_data` (F2, D44): the user controls it at sign-up
+(`options.data.role = 'super_admin'`), so reading it would be a role
+escalation. `super_admin` is set only by hand in the SQL Editor. Test: a
+sign-up with `data: {role: 'super_admin'}` still gets `user`, and a `user`
+token's `PATCH /rest/v1/profiles` changes nothing.
 
 **Option B: `user_roles` table + custom access token hook** [S39][S40]
 
@@ -96,10 +134,12 @@ anything. Decision Q7.
 | Setting | Value | Why |
 |---|---|---|
 | Allow new users to sign up | Off until the admin setup is tested, then on | D18, D16 |
-| Site URL / Redirect URLs | Exact production URL only (no wildcards) | Stops redirects to other origins |
+| Site URL / Redirect URLs | Exact URLs only, no wildcards (D39): the production callback page; `localhost` only while developing, then removed. Site URL = production URL after step 13 | Stops redirects to other origins or other paths; how Supabase matches wildcards is **[UNVERIFIED]** |
 | Minimum password length | ≥ 12 | |
-| JWT expiry | Shorter than default, e.g. 600–3600 s | Limits a stolen token's life |
-| MFA (TOTP) | Not used: no `aal2` on Approve or job start (D26). TOTP at sign-in is only an option in open question Q8 | Residual risk: a stolen password or session can propose *and* Approve its own changes (up to 3 commits/day, D24) to any allowed file under `public/`, until it is revoked (D26) |
+| JWT expiry | 900 s (D33) | Limits a stolen token's life if it is never revoked (`getUser` already refuses a revoked session at once) |
+| Refresh-token reuse detection | On (D33) | A replayed refresh token ends the session **[UNVERIFIED]**: exact behaviour not checked in the docs |
+| CAPTCHA | Off (D42) | Built-in auth rate limits **[UNVERIFIED]** and `saved_stacks` size limits instead |
+| MFA (TOTP) | Not used: no `aal2` on Approve or job start (D26). The admin signs in with Google only, with Google 2-step verification, which partly substitutes (D34). Residual same-origin session risk accepted (D41) | Residual risk: a stolen password or session can propose *and* Approve its own changes (up to 3 commits/day, D24) to any allowed file under `public/`, until it is revoked (D26) |
 | Signing keys | Leave the project default | `getUser` doesn't depend on the key type (D19) |
 
 ## 7. CSP and anonymity

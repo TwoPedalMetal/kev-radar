@@ -50,17 +50,26 @@ here (edit this file, or tell Claude) as you go. Claude can't do these.
       step 12). Gordon done; Lara, Snake and Faith to go; Samus if you run
       her. Prompts and tips: [step-10-interviews.md](step-10-interviews.md).
 - [ ] **Step 10:** list the decisions the experts asked for (answered in step 11).
-- [ ] **Step 11:** Supabase and Google setup by hand (Part B below).
+- [x] **Q10 (D38):** Anthropic workspace spend limit $20/month, auto-reload
+      off. Done by you in the Claude Console.
+- [ ] **Step 11:** Supabase and Google setup by hand (Part B below), including
+      JWT expiry 900 s with reuse detection (D33), exact redirect URLs (D39),
+      the sign-up trigger check (D44) and Google 2-step verification on the
+      admin's Google account (D34).
 - [ ] **Step 12:** add the GitHub Actions workflow that runs `npm test` on
-      PRs and pushes to `main` (D25; agents can't edit `.github/`).
-- [ ] **Step 13:** connect Netlify, add the keys, turn off Deploy Previews,
-      branch deploys and the Netlify Drawer.
+      PRs and pushes to `main` (D25; agents can't edit `.github/`), with
+      read-only permissions (D40), and the branch ruleset on `main` (D26).
+- [ ] **Step 13:** connect Netlify, add the keys (incl. `GITHUB_REPO`,
+      `JOB_TRIGGER_SECRET`, `SUPER_ADMIN_USER_ID`), turn off Deploy Previews,
+      branch deploys and the Netlify Drawer; check the rate-limit rules (D35).
 - [ ] **Step 13:** make the Netlify project public (the hand-in needs a
       public URL).
 - [ ] **Step 14:** test on a phone and a desktop (screenshots optional, but
       useful if something needs reporting).
 - [ ] **Step 15:** screenshot the agent chat, the diff and the live result
       after Approve, this time on the **live app's Agents page**.
+- [ ] **Step 15:** after each Approve, read the commit before running
+      `npm test` locally (D40).
 - [ ] **Step 16:** check the repo history for secrets and anything personal,
       then invite the reviewer or make the repo public.
 - [ ] **Step 16:** submit the live URL in Canvas. It is Canvas's only field
@@ -70,6 +79,8 @@ here (edit this file, or tell Claude) as you go. Claude can't do these.
       no field for them. Options: invite them as a collaborator, make the repo
       public, or add the screenshots to `docs/hand-in/` (outside `public/`,
       so never deployed).
+- [ ] **After grading:** teardown (D37, D45): revoke the GitHub token and the
+      Anthropic key, delete the Netlify site and the Supabase project.
 - [ ] **Every screenshot:** no email address, key, account name or other
       detail that identifies you.
 
@@ -110,8 +121,9 @@ Code session (needed in step 16). The guide's own step 10 examples are Claude
 Code screenshots; only step 15 is screenshotted in the app.
 
 **Done when:** every expert has answered, and you have a list of their
-decisions to answer in step 11. Open questions already on record are
-docs/decision-log.md Q1, Q2, Q5, Q7, Q8, Q10, Q12–Q15, Q19–Q22.
+decisions to answer in step 11. Open questions still on record are
+docs/decision-log.md Q5, Q15, Q19, Q21 and Q22 (the security review's
+answers are D32–D45).
 
 ---
 
@@ -128,9 +140,15 @@ at the top, then ask for:
 - A `profiles` table linked to `auth.users` with `role` (default `user`), RLS
   so people read only their own row and can never change their role.
 - The `saved_stacks` table with owner-only RLS (docs/08 § 5).
+- The sign-up trigger inserts the literal role `'user'` and never reads
+  `user_metadata`; `profiles` has no insert/update/delete policies and those
+  grants are revoked from `anon` and `authenticated` (D44).
+- `saved_stacks` gets size `CHECK`s and a per-user row cap (D44).
 - Every Netlify Function checks the Supabase access token with
-  `getUser` and reads the role on every request (D19). Only the project URL and publishable key are used, never the
-  secret key.
+  `getUser` and reads the role on every request (D19); the Agents-page
+  functions also check `user.id === SUPER_ADMIN_USER_ID` and that the user
+  has exactly one identity, Google (D34; an extra linked identity fails closed). Only the project URL and publishable key are
+  used, never the secret key.
 - agent-builder adds `supabase-auth-engineer` and `backend-engineer` (D17),
   each with skills, a knowledge folder with sourced notes and tested examples,
   a game-character name, and a row in docs/agent-brains.md.
@@ -150,16 +168,32 @@ Supabase (supabase.com dashboard):
 2. SQL Editor: paste and run the migration file(s) the team wrote. Expect
    "Success. No rows returned."
 3. Authentication → URL Configuration: Site URL = your Netlify address (after
-   step 13; until then leave the default). Redirect URLs:
-   `https://<your-site>.netlify.app/**` and `http://localhost:8888/**`.
+   step 13; until then leave the default). Redirect URLs: **exact URLs only,
+   no `**` wildcards** (D39): the production callback page the team names in
+   the README (`https://<your-site>.netlify.app/<callback path>`), plus the
+   same path on `http://localhost:8888` only while developing. Remove the
+   localhost URL once development is done.
 4. Authentication → Sign In / Providers → Google: copy the **Callback URL**.
-5. Authentication → Sign In / Providers → Email: keep "Confirm email" on.
-   Sign up with your own account, then turn **"Allow new users to sign up"
-   off** (D18). Run `supabase/manual/promote-super-admin.sql` for your
-   account (no MFA, D26). Sign-ups stay off until a second, normal account
-   has been shown to get "no access" on the Agents page; you turn them on
-   before step 14.
-6. Run the Security Advisor after each migration (CLAUDE.md).
+5. Authentication → Sign In / Providers → Email: keep "Confirm email" on
+   and turn **"Allow new users to sign up" off** (D18). Your admin account
+   is a **Google-only** account (D34): don't create it with email/password.
+   It is made the first time a sign-in page runs (locally in step 12 or live
+   in step 15, item 1): turn sign-ups on for that one sign-in, off again
+   straight away, then run `supabase/manual/promote-super-admin.sql` and keep
+   the user id it shows for `SUPER_ADMIN_USER_ID` (step 13). While sign-ups
+   are off, test that a second, new Google account is refused (D18;
+   **[UNVERIFIED]** that the switch covers first-time Google sign-ins). Sign-ups stay
+   off until a second, normal account has been shown to get "no access" on
+   the Agents page; you turn them on before step 14.
+6. Sessions (D33): set the JWT (access token) expiry to **900 s** and turn
+   **refresh-token reuse detection on** (Authentication / JWT settings; menu
+   names may differ). Time-boxed sessions may need Pro; not required. Sign
+   out after admin work.
+7. Sign-up trigger check (D44): in the SQL Editor, read the trigger function
+   the migration created. It must insert the literal `'user'` and never read
+   `raw_user_meta_data`/`user_metadata`; `profiles` must have no insert,
+   update or delete policies.
+8. Run the Security Advisor after each migration (CLAUDE.md).
 
 Google Cloud (console.cloud.google.com):
 1. Create a project, then Google Auth Platform → Get started: app name,
@@ -175,6 +209,9 @@ Google Cloud (console.cloud.google.com):
 4. Audience → Test users: add the Google account you'll sign in with. While
    the app is in "Testing", only listed users can use Google sign-in. Email
    sign-up works for everyone else.
+5. Turn on **Google 2-step verification** for the admin's Google account
+   (myaccount.google.com → Security). It is the admin's MFA (D34). If Google
+   sign-in ever breaks, you fix access by hand in the Supabase SQL Editor.
 
 **Done when:** the PR is merged, the migrations ran without errors, and Google
 is enabled in Supabase.
@@ -241,8 +278,12 @@ write a second one.
 
 **By hand (agents can't edit `.github/`, D25):** add the GitHub Actions
 workflow that runs `npm test` on pull requests and on pushes to `main`. Ask
-the team for the file's contents (actions pinned, D25), then commit
-it yourself on a branch with a PR. It sees no Netlify secrets.
+the team for the file's contents, then commit it yourself on a branch with
+a PR. It sees no Netlify secrets. Rules (D40): `permissions: contents: read`,
+every action pinned by full commit SHA, no `pull_request_target`. Also set
+GitHub → Settings → Actions → General → Workflow permissions to **read
+repository contents** only, and add the branch ruleset on `main` (D26;
+availability on a private Free repo is [UNVERIFIED]).
 
 The build order in docs/06 § 6 suggests the Radar first (no secrets, no
 functions), then the Agents page. Doing it as two stacked PRs is fine.
@@ -267,13 +308,24 @@ From here on, **every merge to main costs 15 of 300 monthly credits**.
 4. Project configuration → Environment variables:
    - `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` (Supabase → Settings → API
      Keys; starts with `sb_publishable_`). Public by design.
-   - `ANTHROPIC_API_KEY`: from console.anthropic.com, in a **separate
-     workspace for KEV Radar with a monthly spend limit and auto-reload off**.
-     Tick "Contains secret values"; production context only.
+   - `ANTHROPIC_API_KEY`: from console.anthropic.com, in the **separate
+     KEV Radar workspace** (its $20/month spend limit with auto-reload off is
+     already set, D38). Tick "Contains secret values"; production context only.
    - `GITHUB_TOKEN`: github.com/settings/personal-access-tokens/new.
      Fine-grained, only this repo, Contents: Read and write, no Workflows
-     permission, expiry 90 days. Mark it secret; production context only.
-   - Any others the README lists (for example caps or the super-admin settings).
+     permission, expiry shortly after grading, at most 90 days (D37). Mark it
+     secret; production context only.
+   - `GITHUB_REPO`: `owner/name` of this repo (D44). Production context only.
+   - `JOB_TRIGGER_SECRET`: a long random value (e.g. `openssl rand -hex 32`)
+     that signs background-job triggers (D32). Mark it secret; production
+     context only.
+   - `SUPER_ADMIN_USER_ID`: your admin account's user id from
+     `promote-super-admin.sql` (D34). If the account doesn't exist yet, add
+     it after step 15 item 1 and Retry deploy (one more production deploy,
+     15 credits). Until it is set, every Agents-page function answers 503
+     (fails closed).
+   - `URL` is set by Netlify itself; don't add it.
+   - Any others the README lists.
 5. **Turn off Deploy Previews and branch deploys** (Project configuration →
    Build & deploy → Branches and deploy contexts) before any PR is opened
    against the connected site (D6).
@@ -282,13 +334,18 @@ From here on, **every merge to main costs 15 of 300 monthly credits**.
 7. Deploys → Trigger deploy (or Retry deploy), so the functions pick up the keys.
 8. Decide whether to make the project public ("Make public" on the project
    overview). Until then, every visitor needs a Netlify login.
-9. In Supabase, set the Site URL to the Netlify address (step 11, Part B, item 3).
+9. In Supabase, set the Site URL to the Netlify address and add the exact
+   production callback URL as a redirect URL (step 11, Part B, item 3; D39).
+10. Check the deploy log (or the project's rate-limiting page) shows the
+    two code-based rate-limit rules (D35): 20 requests/60 s each for chat
+    and job start (Free allows 2). If they don't show up, tell the
+    orchestrator.
 
 **Never paste a key into a chat, prompt or code.** If one leaks, revoke it and
 make a new one.
 
-**Done when:** the site loads at its Netlify address and the deploy log shows
-the functions deployed.
+**Done when:** the site loads at its Netlify address, the deploy log shows
+the functions deployed and the rate-limit rules are active.
 
 ---
 
@@ -318,8 +375,9 @@ a Claude Code session (each fix is a PR and a deploy, so batch them).
 
 **Goal:** the loop the course is about: chat → diff → Approve → commit → redeploy.
 
-1. **Make yourself super admin (once):** sign in on the live site; the
-   Agents page says "no access". In Supabase → SQL Editor, run
+1. **Make yourself super admin (once):** sign in on the live site **with
+   Google** (D34; if your account doesn't exist yet, see step 11 Part B
+   item 5); the Agents page says "no access". In Supabase → SQL Editor, run
    `supabase/manual/promote-super-admin.sql`: first look up your account,
    then promote it. Reload the Agents page; every agent appears with its
    name, model and personality.
@@ -328,6 +386,9 @@ a Claude Code session (each fix is a PR and a deploy, so batch them).
    reword an empty state.
 3. Review the diff and click Approve. GitHub gets one commit; Netlify
    redeploys (15 credits). Check the change is live.
+4. Approved changes to `test/**` or `public/js/**` are code that runs on
+   your PC and in CI: read the commit before you pull it and run `npm test`
+   (D40). Sign out when you're done (D33).
 
 **Hand-in:** take **screenshots of the chat, the diff and the live result**.
 
@@ -348,6 +409,11 @@ item 1, the URL, so ask the instructor how they want items 2 and 3.
    reviewer (Settings → Collaborators) or make it public. Before making it
    public, check the history for secrets and anything personal (CLAUDE.md).
 3. Screenshots of your step 10 questions and one step 15 change.
+
+**After grading: teardown** (D37, D45). Revoke the GitHub token and the
+Anthropic key, delete the Netlify site and delete the Supabase project
+(optionally the Google Cloud OAuth client too). The accepted risk in D41
+rests on this.
 
 Step 16 in the course also suggests repeating the process with a new idea.
 For that, start from the TwoPedalMetal/claude-template repo.

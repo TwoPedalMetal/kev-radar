@@ -49,3 +49,11 @@ test("every netlify.toml CSP blocks workers (worker-src and child-src 'none')", 
     }
   }
 });
+
+// D44 (R7): nothing from the repo runs in the Netlify build, because the
+// build can read every secret. So netlify.toml has no build command.
+test("netlify.toml has no build command", () => {
+  const toml = readFileSync("netlify.toml", "utf8");
+  // An uncommented `command =` line anywhere (any table, any context).
+  assert.doesNotMatch(toml, /^\s*command\s*=/m, "a build command would run repo code with every secret");
+});

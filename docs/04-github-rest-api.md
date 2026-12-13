@@ -11,13 +11,18 @@ Researched 2026-12-13 from docs.github.com. Source IDs in
   (Metadata: read is added automatically). Do **not** grant *Workflows*: then
   the token can't change `.github/workflows/`, which GitHub requires that
   separate permission for [S31].
-- Set an expiration (e.g. 90 days). Fine-grained tokens can be created
-  without expiry unless an org policy forbids it [S33]; don't.
+- Set an expiration of **at most 90 days, shortly after grading**, and
+  revoke the token after grading (D37, D45) (calendar reminder 7 days before expiry).
+  Fine-grained tokens can be created without expiry unless an org policy
+  forbids it [S33]; don't.
 - Fine-grained tokens always have read access to all public repositories
   [S33]; harmless here.
 - Unused tokens are deleted automatically after a year [S33].
 - Store it as `GITHUB_TOKEN` in Netlify, production context only, marked
   secret. Use it only in the Approve function (and read-only tools).
+- The target repo comes from the `GITHUB_REPO` env var (D44) (`owner/name`, not
+  secret), checked against a strict format; missing or malformed → 503. This
+  keeps the owner's username out of the code.
 
 Security note: a token with Contents: write can push any file to the repo,
 including `netlify/functions/*`, which run with all our secrets. So the path
@@ -84,5 +89,7 @@ untouched.
 
 - Branch ruleset on `main`: block force pushes and deletions (works on
   private repos on the Free plan **[UNVERIFIED]**: rulesets on private repos
-  may need GitHub Pro; check Settings → Rules when we get there).
+  may need GitHub Pro; check Settings → Rules when we get there). Don't
+  require pull requests or status checks without a bypass,
+  or Approve's direct commit to `main` fails.
 - "Automatically delete head branches" on (CLAUDE.md setup step).
