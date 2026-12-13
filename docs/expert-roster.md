@@ -136,7 +136,7 @@ Source material is the research in `docs/` (doc numbers in brackets).
 | `accessibility-wcag22` | WCAG 2.2 AA checklist for this app: contrast, target size, focus, colour-not-alone badges, live regions (doc 07 § 4) | Zelda, Aloy, QA, responsive-web, agent-console |
 | `testing-node-playwright` | `node --test` with mocks and fake timers, Playwright route mocks and fixtures, axe scans, function fakes; nothing runs in the Netlify build (doc 07) | QA, kev-data, responsive-web, agent-console |
 | `vulnerability-exposure-analysis` | How to read a CVE/NVD record, CVSS vector and vendor advisory for exploitation preconditions; output format; confidence levels; wording rules | vulnerability-analyst, kev-data, security, Zelda |
-| `supabase-auth` | **Step 11:** keys, sign-in flows, `profiles` + RLS, `getClaims` + role check (doc 05) | supabase-auth, security, agent-console |
+| `supabase-auth` | **Step 11:** keys, sign-in flows, `profiles` + RLS, `getUser` + role check (doc 05, D19) | supabase-auth, security, agent-console |
 
 That is 18 skills now and 19 after step 11 (Beach Day had 25). The KEV
 work needs no separate scoring, PWA or install-behaviour skills.

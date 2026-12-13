@@ -110,7 +110,7 @@ saving is opt-in (Q21).
 ## 6. Consequences for earlier decisions
 
 - **Q18 (sign-up)** → resolved: public sign-up is **on** (email/password and
-  Google). New accounts get role `user`; only `super_admin` reaches the
+  Google) once the admin setup is done; off until then (D18). New accounts get role `user`; only `super_admin` reaches the
   Agents page. Needs email confirmation and abuse limits on sign-up; Supabase's
   built-in email sender is meant for testing, so a custom SMTP provider is
   likely needed at launch **[UNVERIFIED]**; check in step 8/11.

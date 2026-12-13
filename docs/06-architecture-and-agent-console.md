@@ -40,7 +40,7 @@ Browser (admin)                 Netlify Functions                External
 ---------------                 -----------------                --------
 sign in ───────────────────────────────────────────────────────▶ Supabase Auth
 POST /api/chat (JWT, msg) ───▶ chat (stream, 25 s deadline)
-                                 ├ auth: getClaims + role check ▶ Supabase
+                                 ├ auth: getUser + role check ──▶ Supabase
                                  ├ limits: counters in Blobs
                                  └ Claude (stream) ─────────────▶ Anthropic
 ◀── text deltas ────────────────┘
@@ -125,8 +125,8 @@ database grows beyond the `profiles` table (D14).
 
 | Threat | Control |
 |---|---|
-| Stolen/forged session token | `getClaims` signature check, role lookup on every request, short JWT expiry, MFA |
-| Someone else signs up | Sign-ups off; role check is the real gate |
+| Stolen/forged session token | `getUser` server check and role lookup on every request (D19), short JWT expiry, MFA |
+| Someone else signs up | Sign-ups off until the admin setup is tested (D18); new accounts get role `user`; role check is the real gate |
 | Secrets read by a preview build | Previews and branch deploys off; secrets production-only; production-context check in code |
 | Agent writes a malicious function or workflow | Path deny-list (`netlify/**`, `.github/**`, config files); no Workflows permission on the token; human Approve |
 | Prompt injection from KEV text, repo files or chat | Content wrapped as untrusted data; agent has no commit tool; Approve shows the full diff |

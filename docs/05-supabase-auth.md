@@ -23,10 +23,11 @@ official source.
   `email`, `profile`. Browser call:
   `supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } })`;
   with PKCE, `redirectTo` must be one of the project's allowed redirect URLs.
-- **Turn off public sign-ups** [S37]: Authentication → Sign In / Providers →
-  "Allow new users to sign up" off. "If disabled, only existing users can
-  sign in." There is exactly one intended user (the super_admin); create that
-  account in the dashboard, then disable sign-ups. **[UNVERIFIED]** whether
+- **Keep sign-ups off until the admin setup is done** (D18) [S37]:
+  Authentication → Sign In / Providers → "Allow new users to sign up" off.
+  "If disabled, only existing users can sign in." Create the super_admin
+  account first, then disable sign-ups. Turn them on (role `user`, D16) only
+  after the admin account, MFA and the role check have been tested. **[UNVERIFIED]** whether
   "disable sign-ups" also blocks first-time Google sign-ins; it should, but
   test it with a second Google account before relying on it. The role check
   (§ 4) is the real gate either way.
@@ -74,31 +75,32 @@ anything. Decision Q7.
 
 1. Read `Authorization: Bearer <jwt>`; validate its shape with a strict regex
    before use (as in `supabase-template/netlify/lib/auth.mjs`).
-2. `supabase.auth.getClaims(token)` [S41]: verifies the JWT signature
-   against the project's JWKS (`/.well-known/jwks.json`, cached) locally with
-   WebCrypto when the project uses asymmetric signing keys; falls back to a
-   request to the Auth server for symmetric keys. Check `claims.sub` and
-   `claims.role === 'authenticated'`.
+2. `supabase.auth.getUser(token)` [S66] on **every** request (D19): a
+   request to the Auth server that validates the token and returns the user
+   from the database, so a signed-out, deleted or banned user is refused at
+   once. Use `user.id`. Supabase says it "should always be used when checking
+   for user authorization on the server". (`getClaims` [S41] is faster
+   because it checks the signature locally, but it trusts a token until it
+   expires, and in short-lived functions the JWKS cache is often cold anyway.)
 3. Look up the role server-side: `profiles.role = 'super_admin'` for
-   `claims.sub`. This read can use the user's own token (RLS "read own
+   `user.id`. This read can use the user's own token (RLS "read own
    profile") rather than the secret key, so the functions don't need the
    secret key at all.
 4. Fail closed: 401 for a bad or missing token, 403 for not super_admin, 503
    if a Supabase variable is missing. Same generic message for every 401.
-5. For **Approve**, also confirm the session is still live with
-   `supabase.auth.getUser(token)` (a server round trip that notices sign-out
-   or a deleted user), as `requireUserFresh` does in our template.
+5. Approve needs no extra check: step 2 already makes the server round trip
+   on every request (our template's `requireUserFresh` does the same).
 
 ## 6. Auth settings to set in the dashboard
 
 | Setting | Value | Why |
 |---|---|---|
-| Allow new users to sign up | Off | Single admin |
+| Allow new users to sign up | Off until the admin setup is tested, then on | D18, D16 |
 | Site URL / Redirect URLs | Exact production URL only (no wildcards) | Stops redirects to other origins |
 | Minimum password length | ≥ 12 | |
 | JWT expiry | Shorter than default, e.g. 600–3600 s | Limits a stolen token's life |
-| MFA (TOTP) | On for the admin **[UNVERIFIED]** that functions can require `aal2` easily: check `claims.aal` | Approve can commit code |
-| Signing keys | Asymmetric (enables local `getClaims` verification) | |
+| MFA (TOTP) | On for the admin **[UNVERIFIED]** that functions can require `aal2` easily: read `aal` from the token payload once `getUser` has accepted the token | Approve can commit code |
+| Signing keys | Leave the project default | `getUser` doesn't depend on the key type (D19) |
 
 ## 7. CSP and anonymity
 

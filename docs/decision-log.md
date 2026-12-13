@@ -22,8 +22,10 @@ Status: **Decided** (rule already set, usually from CLAUDE.md or the brief),
 | D13 | Add a `vulnerability-analyst` agent (opus) that reads a KEV entry's CVE record and vendor advisories to list exposure preconditions (versions, features or settings that must be enabled, network reach, authentication, user interaction) with sources and a confidence level. It never says a business is "not affected"; KEV entries are exploited in the wild regardless | You, 2026-12-13 |
 | D14 | No separate backend engineer yet: the database is one `profiles` table with RLS, owned by supabase-auth-engineer. **Trigger to add one:** any second table or server-side data feature (saved vendor lists per user, stored exposure notes in Postgres, an audit log, scheduled jobs) | 2026-12-13 |
 | D15 | **Exposure checklist and saved vendor lists** ([08](08-exposure-checklist.md)): browser-only yes/no questions (Tier 1 generated from the feed, Tier 2 authored by the analyst as reviewed static files); only "No" sets an entry aside; signed-in users can save vendor lists and answers in Supabase with owner-only RLS. Visitors never trigger Claude calls, functions or deploys | You, 2026-12-13 |
-| D16 | Public sign-up on (role `user`); only `super_admin` uses the Agents page (was Q18) | Needed for per-user saved lists |
+| D16 | Public sign-up on (role `user`), once the admin work is done (D18); only `super_admin` uses the Agents page (was Q18) | Needed for per-user saved lists |
 | D17 | A `backend-engineer` agent joins in step 11 (D14 trigger met by the `saved_stacks` table) | 2026-12-13 |
+| D18 | **Sign-ups stay off until the admin work is done.** "Allow new users to sign up" is off from the day the Supabase project is created. You turn it on by hand (D16) only after your super_admin account exists, MFA is on, and a second, normal account has been shown to get "no access" on the Agents page. At the latest before step 14's sign-up test | You, 2026-12-13 |
+| D19 | **Functions check the user with `supabase.auth.getUser(token)` on every request**, then read `profiles.role`. `getClaims` is not used. Supabase says `getUser` "should always be used when checking for user authorization on the server": it asks the Auth server, so a signed-out, deleted or banned user is refused at once. `getClaims` only checks the signature locally and trusts the token until it expires. The extra round trip (well under a second) doesn't matter: only the super_admin calls functions | 2026-12-13 [S41][S66] |
 
 ## Proposed
 
@@ -36,8 +38,8 @@ Status: **Decided** (rule already set, usually from CLAUDE.md or the brief),
 | P5 | Commit via the Git Database API (one atomic commit per Approve) with `force: false` | [S34] |
 | P6 | Fine-grained PAT: this repo only, Contents R/W only, no Workflows, 90-day expiry | [S33] |
 | P7 | Path allow/deny list for proposals; deny `netlify/**`, `netlify.toml`, `.github/**`, `package*.json`, `.npmrc`, `CLAUDE.md`, agent prompts | Token can otherwise write function code |
-| P8 | Role in `profiles.role`, no JWT hook; check role server-side on every request; `getUser` freshness check on Approve | [S38][S41] |
-| P9 | ~~Sign-ups disabled~~: superseded by D16 | |
+| P8 | Role in `profiles.role`, no JWT hook; check role server-side on every request (token check: D19) | [S38][S41] |
+| P9 | ~~Sign-ups disabled~~: superseded by D16 and D18 (off until the admin work is done, then on) | |
 | P10 | Blobs with strong consistency for jobs and proposals; idempotent background job | [S11][S12] |
 | P11 | 2 Netlify rate-limit rules (chat/jobs start; status) + own counters in Blobs | Free plan cap [S16] |
 | P12 | No Supabase secret key in Netlify at all (role read with the user's own token) | Fewer secrets |
@@ -63,7 +65,7 @@ Status: **Decided** (rule already set, usually from CLAUDE.md or the brief),
 | Q15 | Credit CISA on the Resources page and link the KEV tip address, or no contact addresses on the site at all? | Default: credit CISA, link the KEV page, no email addresses |
 | Q16 | ~~Assignment text~~ | Resolved: you shared the page [S44] |
 | Q17 | Run tests in GitHub Actions on each PR as well as in sessions? (You add the workflow by hand; agents can't edit `.github/`) | Default: not yet; revisit at step 12 |
-| Q18 | ~~Sign-up policy~~ | Resolved: D16 |
+| Q18 | ~~Sign-up policy~~ | Resolved: D16, D18 |
 | Q19 | New dev dependencies for tests: `@playwright/test` and `@axe-core/playwright` (pinned, ≥ 14 days old) | Default: yes, added in step 12 |
 | Q20 | ~~Where exposure notes appear~~ | Resolved: D15 (reviewed static files, batched). Whether the live analyst may fetch advisories from the web: step 8 showed that configuration preconditions come from vendor advisories, not CVSS vectors, so the analyst needs advisory text. Proposed: a fetch tool limited to an allow-list (cvelistV5 on raw.githubusercontent.com, vendor PSIRT sites added per vendor), responses size-capped and wrapped as untrusted data. Your call |
 | Q21 | Saving for signed-in users: on by default or opt-in? | Default: opt-in |

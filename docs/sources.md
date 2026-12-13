@@ -115,3 +115,4 @@ Firecrawl scraper because the session's network blocks it).
 | S63 | OWASP Cheat Sheet, DOM based XSS Prevention | https://cheatsheetseries.owasp.org/cheatsheets/DOM_based_XSS_Prevention_Cheat_Sheet.html | Cached 2026-12-12 |
 | S64 | OWASP Gen AI Security Project, LLM01:2025 Prompt Injection | https://genai.owasp.org/llmrisk/llm01-prompt-injection/ | Modified 2025-04-17 |
 | S65 | MDN, Responsive web design | https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/CSS_layout/Responsive_Design | Cached 2026-12-12 |
+| S66 | JavaScript reference: `auth.getUser()` | https://supabase.com/docs/reference/javascript/auth-getuser | Read 2026-12-13 |

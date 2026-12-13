@@ -67,9 +67,10 @@ a How it works page and a Resources page.
    fine-grained PAT limited to Contents: write on this repo, no Workflows
    permission [S33][S34]. The path deny list is a security control: the
    token could otherwise write function code that runs with every secret.
-10. **Supabase:** publishable key in the browser, RLS on every table, role
-    checked server-side on every request with `getClaims`, sign-ups
-    disabled for a single admin [S35][S37][S38][S41].
+10. **Supabase:** publishable key in the browser, RLS on every table, user
+    checked with `getUser` and role read server-side on every request (D19).
+    Sign-ups stay off until the admin setup is done, then open for role
+    `user` (D18, D16) [S35][S37][S38][S41][S66].
 11. **Testing without live services**: Node's test runner (stable, built-in
     mocks and fake timers), Playwright route mocks for the feed, Supabase and
     GitHub, a local Anthropic SSE mock (AuditSwarm's pattern), axe scans for
