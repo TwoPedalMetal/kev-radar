@@ -62,6 +62,10 @@ here (edit this file, or tell Claude) as you go. Claude can't do these.
 - [ ] **Step 12:** add the GitHub Actions workflow that runs `npm test` on
       PRs and pushes to `main` (D25; agents can't edit `.github/`), with
       read-only permissions (D40), and the branch ruleset on `main` (D26).
+      Workflow added in PR #28 (2026-12-13; first run passed). The ruleset
+      is not available on a private Free repo (GitHub answers "Upgrade to
+      GitHub Pro or make this repository public"); add it only if the repo
+      goes public in step 16, blocking force pushes and deletions only.
 - [ ] **Step 12:** before hand-in, one manual keyboard pass and one
       VoiceOver or NVDA pass over the Radar (axe catches only part).
 - [ ] **Step 13:** connect Netlify, add the keys (incl. `GITHUB_REPO`,
@@ -169,7 +173,8 @@ Done outside the repo. No keys, IDs or account names are recorded here.
       GitHub Actions to create and approve pull requests" off (D40).
 - [x] Netlify GitHub App has access to the repo. Netlify isn't connected yet
       (step 13).
-- [ ] Step 12: the CI workflow file and the `main` ruleset (D25, D26).
+- [x] Step 12: the CI workflow file (D25), PR #28. The `main` ruleset (D26)
+      needs a public repo or GitHub Pro; skipped while private.
 
 **Anthropic**
 - [x] Workspace, API key and $20/month spend limit with auto-reload off (D38).
@@ -416,8 +421,8 @@ the team for the file's contents, then commit it yourself on a branch with
 a PR. It sees no Netlify secrets. Rules (D40): `permissions: contents: read`,
 every action pinned by full commit SHA, no `pull_request_target`. Also set
 GitHub → Settings → Actions → General → Workflow permissions to **read
-repository contents** only, and add the branch ruleset on `main` (D26;
-availability on a private Free repo is [UNVERIFIED]).
+repository contents** only, and add the branch ruleset on `main` (D26) if the repo is public: it is not
+available on a private Free repo (checked 2026-12-13).
 
 The build order in docs/06 § 6 suggests the Radar first (no secrets, no
 functions), then the Agents page. Doing it as two stacked PRs is fine.
