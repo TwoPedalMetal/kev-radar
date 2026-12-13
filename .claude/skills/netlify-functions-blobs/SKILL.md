@@ -9,12 +9,13 @@ user-invocable: false
 Research: docs/02-netlify.md.
 
 - v2 syntax: `export default async (req, context) => Response`, `export const config = { path, method, rateLimit }`.
-- Every function starts with: production-context check (`context.deploy.context === "production"`, else 503), required env vars present (else 503), then the Supabase token and role check (401/403). Fail closed.
+- Every function starts with one shared guard, in this order: wrong method/path 405/404 → not production (`context.deploy.context`) 503 → env var missing 503 → bad/missing token or `getUser` fails 401 → not `super_admin` (or not `SUPER_ADMIN_USER_ID` with one Google identity, D34) 403 → bad input 400 → over a cap 429 → work. Fail closed; no Blobs write before the role check.
+- Background trigger (D32): `jobs-start` stores the job `onlyIfNew`, posts `{jobId, sig}` (`HMAC-SHA256(JOB_TRIGGER_SECRET, jobId + "." + createdAt)`) to `${URL}`, never `Host`; the background function checks body ≤ 1 KB, id format, `timingSafeEqual`, `queued` and < 5 min (strong read), claims `onlyIfMatch`, 10-minute deadline (D36).
 - Time: Netlify documents 60 s, but streamed functions were cut off at ~30 s in our test. Every synchronous or streamed call gets our own 25 s deadline (`AbortController`).
 - Long work: background function (`-background` name or `config.background: true`), returns 202 at once, runs up to 15 min, request payload ≤ 256 KB, retried after 1 and 2 minutes on error. So: store the request in Blobs, pass only a job id, and make the job idempotent (claim it with `onlyIfMatch` before calling Claude).
 - Browser polls a status function every 2–3 s; the status function deletes the result once read.
 - Blobs: `getStore` is site-wide (shared across deploy contexts). Read job and proposal state with `consistency: "strong"`. Use `onlyIfNew` to create and `onlyIfMatch` (ETag) for counters and state changes.
 - Ids: 128-bit random, format-checked before any store lookup.
-- Rate limits: Free allows 2 code-based `rateLimit` rules per project; per-user and per-day caps are our own counters in Blobs.
+- Rate limits (D35): Free allows 2 code-based `rateLimit` rules per project: 20/60 s per IP for chat and job start, 40/60 s for job status; if each function's rule counts as one [UNVERIFIED], chat and job start get them. Blobs counters: 50 chat turns/day, 15 jobs/day, 120 job-minutes/month (D36), Approves 3/day and 10/month (D24). Read the deploy log: an invalid rule doesn't fail the deploy.
 - Bundle agent files with `[functions] included_files` in `netlify.toml`.
 - Test with local fakes; `netlify dev` fails in Claude Code sessions, and running functions locally needs `env -u NODE_OPTIONS`.

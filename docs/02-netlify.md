@@ -99,7 +99,39 @@ example one an agent proposed) could read `GITHUB_TOKEN` and
    and fails closed (503) if a required variable is missing.
 4. Nothing agent-writable runs in the build (no `npm test`, no build scripts
    from the repo that agents can edit). Our build is "publish `public/`" plus
-   function bundling.
+   function bundling: **no build command** (D44) in `netlify.toml` (checked by
+   `test/site.test.mjs`).
+
+### Environment variables for KEV Radar
+
+**On Free, every deploy context and every function can read every
+variable.** "Contains secret values" only makes a variable write-only in the
+UI and masked in logs; it doesn't hide it from other code. "Read by" below
+is code discipline, not isolation: any function, including the one that
+processes untrusted text, could read `GITHUB_TOKEN`, and so could any
+preview build. That is why previews are off, the production check exists
+and `netlify/**` is on the proposal deny-list.
+
+| Name | Purpose | Secret? | Where set | Read by | If missing |
+|---|---|---|---|---|---|
+| `ANTHROPIC_API_KEY` | Claude calls | Yes | Netlify UI, "Contains secret values", production context only | chat, agent-job-background | 503, no Claude call |
+| `GITHUB_TOKEN` | Approve commit and read tools | Yes | Same | approve, agent-job-background | 503 |
+| `SUPABASE_URL` | `getUser` and role read | No (public by design) | Netlify UI (plain); the browser copy is in `public/js/config.mjs` (protected) | every function except background | 503 |
+| `SUPABASE_PUBLISHABLE_KEY` | Same | No (RLS protects data) | Same as `SUPABASE_URL` | Same | 503 |
+| `GITHUB_REPO` (`owner/name`, D44) | Target of commits and reads; keeps the username out of code | No | Netlify UI | approve, agent-job-background | 503; strict format check |
+| `JOB_TRIGGER_SECRET` | HMAC on background-job triggers (D32) | Yes, 32 or more random bytes | Netlify UI, secret, production context only | jobs-start, agent-job-background | 503, no job runs |
+| `SUPER_ADMIN_USER_ID` | Pins the one admin UUID as a second check next to `profiles.role` (D34); set after the admin account exists, then redeploy | Not secret, but never served | Netlify UI | the guard (all functions) | 503 |
+| `URL` | Production site URL for the background trigger | No | Set by Netlify automatically (**[UNVERIFIED]** that functions can read it at runtime) | jobs-start | 503; **never** fall back to the `Host` header |
+| (none) production check | `context.deploy.context` at request time | n/a | n/a | all functions | Not production: 503 |
+| (none) caps | Constants in `netlify/lib/limits.mjs` (deny-listed), not env vars | n/a | Code | all functions | n/a |
+
+Not set in Netlify on purpose: the Supabase secret key, the Google OAuth
+client secret (it lives only in Supabase → Providers → Google) and the
+database password.
+
+Build the background-function URL from `URL`, never from the request's
+`Host` header: a forged `Host` would send the trigger, and its HMAC
+signature, to an attacker's server (SSRF, D32).
 
 Trade-off: without previews, every PR merge is a production deploy (15
 credits). Batch changes (stacked PRs, the `ignore` rule for docs/tests-only
@@ -116,6 +148,29 @@ merges) to stay within the Free allowance.
 
 Two rules is enough for: chat/job start, and the polling/status endpoint. Per
 user limits (messages/day, approves/day) have to be our own counters in Blobs.
+
+Numbers (D35), per IP:
+
+- Rule 1, chat and job start: **20 requests per 60 s**.
+- Rule 2, job status: **40 per 60 s** (covers polling every 2–3 s).
+- **Constraint:** Free allows 2 rules per project, and a rule lives in one
+  function's `config.rateLimit`. Whether one rule can cover several
+  functions is **[UNVERIFIED]**. If each function's rule counts as one,
+  the safe default is: **chat** and **job start** each get a 20/60 s rule
+  (they spend money), and **job status** gets none. It is protected by the
+  guard (no Blobs write before the role check), only reads one job, and
+  costs compute but no Claude spend. Approve relies on its D24 counters.
+- Our own counters in Blobs (compare-and-swap, written only after the auth
+  and role check): **50 chat turns a day, 15 jobs a day, 120 background-job
+  minutes a month** (D36: its own monthly Blobs counter, checked by
+  `jobs-start` before a job is queued and updated when a job ends; each job
+  has its own 10-minute deadline), Approves 3 a day and 10 a month (D24).
+- After each deploy that adds or changes a rule, **read the deploy log** to
+  confirm both rules were accepted, since an invalid rule doesn't fail the
+  deploy.
+- Per-IP limits don't stop a distributed flood, and even 401 responses use
+  compute. The Free plan's hard credit limit is the backstop: the site
+  stops rather than billing.
 
 ## 7. Credits (Free plan) [S17][S18][S19]
 

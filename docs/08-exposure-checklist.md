@@ -83,11 +83,12 @@ pick (Q22). One batch = one vendor or a handful, one Approve, one deploy.
 
 ```sql
 create table public.saved_stacks (
-  user_id uuid primary key references auth.users on delete cascade,
+  user_id uuid primary key references auth.users on delete cascade,  -- per-user row cap: one row per user (D44)
   vendors jsonb not null default '[]',
   answers jsonb not null default '{}',
   updated_at timestamptz not null default now(),
-  check (pg_column_size(vendors) < 16384 and pg_column_size(answers) < 65536)
+  check (pg_column_size(vendors) < 16384 and pg_column_size(answers) < 65536),  -- size caps (D44)
+  check (jsonb_typeof(vendors) = 'array' and jsonb_typeof(answers) = 'object')
 );
 alter table public.saved_stacks enable row level security;
 create policy "own row: select" on public.saved_stacks for select to authenticated using ((select auth.uid()) = user_id);
