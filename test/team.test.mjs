@@ -13,6 +13,14 @@ const AGENTS = path.join(ROOT, ".claude", "agents");
 const SKILLS = path.join(ROOT, ".claude", "skills");
 const MODELS = new Set(["opus", "sonnet", "haiku"]);
 const NAME_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+// Skills bundled with Claude Code. A project skill with the same name is
+// hidden by the built-in one, so agents that preload it get the wrong text.
+// Add names here when Claude Code ships new built-in skills.
+const BUILT_IN_SKILLS = new Set([
+  "claude-api", "code-review", "simplify", "security-review", "init", "run",
+  "loop", "update-config", "keybindings-help", "fewer-permission-prompts",
+  "session-start-hook", "plugin-authoring", "dataviz",
+]);
 
 // Minimal front-matter reader for the subset of YAML these files use:
 // `key: value`, `key: "json string"` and `key:` followed by `  - item` lines.
@@ -90,6 +98,11 @@ for (const dir of skillDirs) {
     assert.ok(body.trim().length > 100, "skill body");
   });
 }
+
+test("no project skill shares a name with a built-in Claude Code skill", () => {
+  const clashes = skillDirs.filter((name) => BUILT_IN_SKILLS.has(name));
+  assert.deepEqual(clashes, [], "rename these skills (e.g. add a kev- prefix)");
+});
 
 test("every skill is preloaded by at least one agent", () => {
   const used = new Set(

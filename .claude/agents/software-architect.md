@@ -10,7 +10,7 @@ skills:
   - web-platform-vanilla
   - netlify-functions-blobs
   - netlify-config-deploy
-  - claude-api
+  - kev-claude-api
   - secure-by-design
 ---
 

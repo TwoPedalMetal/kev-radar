@@ -11,7 +11,7 @@ skills:
   - github-workflow
   - netlify-functions-blobs
   - netlify-config-deploy
-  - claude-api
+  - kev-claude-api
   - vulnerability-exposure-analysis
 ---
 

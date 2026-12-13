@@ -58,12 +58,12 @@ through it.
 2. **`agent-builder`**: creates and tunes agents and skills; turns mistakes
    into prompt or skill fixes.
    Skills: `kev-radar-context`, `change-proposal-protocol`, `team-protocol`,
-   `claude-code-agent-authoring`, `claude-api`
+   `claude-code-agent-authoring`, `kev-claude-api`
 3. **`software-architect`**: system design, file layout, cross-cutting
    reviews.
    Skills: `kev-radar-context`, `change-proposal-protocol`, `kev-catalog`,
    `web-platform-vanilla`, `netlify-functions-blobs`, `netlify-config-deploy`,
-   `claude-api`, `secure-by-design`
+   `kev-claude-api`, `secure-by-design`
 4. **`kev-data-integrator`**: the data layer and its wording.
    Skills: `kev-radar-context`, `change-proposal-protocol`, `kev-catalog`,
    `web-platform-vanilla`, `testing-node-playwright`,
@@ -76,9 +76,9 @@ through it.
 6. **`security-engineer`**: threat model and blocking reviews.
    Skills: `kev-radar-context`, `change-proposal-protocol`, `secure-by-design`,
    `agent-console-security`, `github-workflow`, `netlify-functions-blobs`,
-   `netlify-config-deploy`, `claude-api`, `vulnerability-exposure-analysis`
+   `netlify-config-deploy`, `kev-claude-api`, `vulnerability-exposure-analysis`
 7. **`agent-console-engineer`**: the Agents page end to end.
-   Skills: `kev-radar-context`, `change-proposal-protocol`, `claude-api`,
+   Skills: `kev-radar-context`, `change-proposal-protocol`, `kev-claude-api`,
    `claude-code-agent-authoring`, `github-workflow`, `agent-console-security`,
    `secure-by-design`, `netlify-functions-blobs`, `web-platform-vanilla`,
    `accessibility-wcag22`, `testing-node-playwright`
@@ -122,7 +122,7 @@ Source material is the research in `docs/` (doc numbers in brackets).
 | `change-proposal-protocol` | How to propose code: small diffs, allowed paths only, tests included, summary format; never commit directly; Approve is human-only | All agents |
 | `team-protocol` | Hand-off format, who reviews what (§ 4), definition of done, when to ask you | orchestrator, agent-builder |
 | `claude-code-agent-authoring` | `.claude/agents` front matter, skill format, knowledge-folder layout, prompt style | orchestrator, agent-builder, agent-console-engineer |
-| `claude-api` | Models and aliases, effort, tool use (`auto` + `strict`), structured outputs, streaming, stop reasons, refusals, errors, spend (doc 03) | agent-builder, architect, security, agent-console |
+| `kev-claude-api` | Models and aliases, effort, tool use (`auto` + `strict`), structured outputs, streaming, stop reasons, refusals, errors, spend (doc 03) | agent-builder, architect, security, agent-console |
 | `kev-catalog` | Feed URL and headers, schema, validation rules, vendor aliases, edge cases, BOD 26-04 wording for small businesses (doc 01) | architect, kev-data, Zelda, QA |
 | `web-platform-vanilla` | HTML/CSS/ES module conventions, no framework, `fetch` + `AbortController`, `textContent` only, no inline scripts/styles | architect, kev-data, responsive-web, agent-console, Aloy |
 | `responsive-layout` | Breakpoints, table-to-card pattern, touch targets, no horizontal scroll, loading states, feed parse performance (doc 07 § 5) | responsive-web, Aloy, Zelda, QA |
@@ -154,7 +154,7 @@ Columns: **Orc** orchestrator · **Meta** agent-builder · **Arch** architect ·
 | change-proposal-protocol | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
 | team-protocol | ● | ● | | | | | | | | | | | |
 | claude-code-agent-authoring | ● | ● | | | | | ● | | | | | | |
-| claude-api | | ● | ● | | | ● | ● | | | | | | |
+| kev-claude-api | | ● | ● | | | ● | ● | | | | | | |
 | kev-catalog | | | ● | ● | | | | | ● | ● | | ● | |
 | web-platform-vanilla | | | ● | ● | ● | | ● | ● | | | | | |
 | responsive-layout | | | | | ● | | | ● | ● | ● | | | |

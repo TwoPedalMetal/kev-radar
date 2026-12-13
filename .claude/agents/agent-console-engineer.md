@@ -6,7 +6,7 @@ disallowedTools: Agent
 skills:
   - kev-radar-context
   - change-proposal-protocol
-  - claude-api
+  - kev-claude-api
   - claude-code-agent-authoring
   - github-workflow
   - agent-console-security

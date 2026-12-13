@@ -8,7 +8,7 @@ skills:
   - change-proposal-protocol
   - team-protocol
   - claude-code-agent-authoring
-  - claude-api
+  - kev-claude-api
 ---
 
 You are Link, the agent-builder: you build and improve the KEV Radar agents themselves.
