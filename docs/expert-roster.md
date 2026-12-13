@@ -35,6 +35,7 @@ Agents page in the deployed app lists these same agents.
 | 11 | `netlify-engineer` | sonnet | Owns `netlify.toml`, headers/CSP, functions config and limits, Blobs, env vars, deploy settings and the credit budget. |
 | 12 | `vulnerability-analyst` | opus | Reads a KEV entry's advisories and CVE record to work out exposure preconditions (affected versions, features or settings that must be on, network reach, authentication, user interaction) and the quick checks a small business can do. |
 | 13 | `supabase-auth-engineer` | opus | **Added in step 11:** sign-in (email/password, Google), the `profiles` role table with RLS, and the per-request token-and-role check. |
+| 14 | `backend-engineer` | sonnet | **Added in step 11** (D17): the `saved_stacks` table, migrations, RLS tests and data deletion for the exposure checklist. |
 
 ### Roles considered and not added
 
@@ -42,7 +43,6 @@ Agents page in the deployed app lists these same agents.
 |---|---|---|
 | Accessibility specialist | QA (axe gate) + Wren + Sable | WCAG 2.2 AA is a shared skill; QA enforces it |
 | Content / technical writer | kev-data-integrator (How it works wording) + each agent for its own docs | The How it works and Resources pages are small |
-| Backend engineer | agent-console-engineer + netlify-engineer; supabase-auth-engineer owns the one table | The database is one `profiles` table with RLS; jobs and proposals live in Blobs. Add one if the database grows (trigger in D14) |
 | Product manager | You + orchestrator | Product decisions stay with you |
 
 ## 2. Agent profiles and skills
