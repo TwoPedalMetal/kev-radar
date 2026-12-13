@@ -65,6 +65,6 @@ Status: **Decided** (rule already set, usually from CLAUDE.md or the brief),
 | Q17 | Run tests in GitHub Actions on each PR as well as in sessions? (You add the workflow by hand; agents can't edit `.github/`) | Default: not yet; revisit at step 12 |
 | Q18 | ~~Sign-up policy~~ | Resolved: D16 |
 | Q19 | New dev dependencies for tests: `@playwright/test` and `@axe-core/playwright` (pinned, ≥ 14 days old) | Default: yes, added in step 12 |
-| Q20 | ~~Where exposure notes appear~~ | Resolved: D15 (reviewed static files, batched). Whether the live analyst may fetch advisories from the web: decided after step 8 |
+| Q20 | ~~Where exposure notes appear~~ | Resolved: D15 (reviewed static files, batched). Whether the live analyst may fetch advisories from the web: step 8 showed that configuration preconditions come from vendor advisories, not CVSS vectors, so the analyst needs advisory text. Proposed: a fetch tool limited to an allow-list (cvelistV5 on raw.githubusercontent.com, vendor PSIRT sites added per vendor), responses size-capped and wrapped as untrusted data. Your call |
 | Q21 | Saving for signed-in users: on by default or opt-in? | Default: opt-in |
 | Q22 | Which CVEs get Tier 2 condition questions first? | Default: ransomware-known, then added in the last 12 months, then your vendors |

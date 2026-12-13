@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Results layout example</title>
+<link rel="stylesheet" href="results.css">
+</head>
+<body>
+<header class="bar"><h1>KEV Radar</h1><button type="button">Vendors (3)</button></header>
+<main>
+  <p role="status">3 vulnerabilities for 1 vendor</p>
+  <ul class="results">
+    <li><article class="card">
+      <h2><a href="https://www.cve.org/CVERecord?id=CVE-2024-21762">CVE-2024-21762</a></h2>
+      <p class="product">Fortinet FortiOS</p>
+      <p class="badges"><span class="badge ransom">Used in ransomware</span> <span class="badge">Past federal due date</span></p>
+      <p class="action">Apply mitigations per vendor instructions or discontinue use of the product if mitigations are unavailable.</p>
+    </article></li>
+    <li><article class="card">
+      <h2><a href="https://www.cve.org/CVERecord?id=CVE-2024-55591">CVE-2024-55591</a></h2>
+      <p class="product">Fortinet FortiOS and FortiProxy</p>
+      <p class="badges"><span class="badge ransom">Used in ransomware</span></p>
+      <p class="action">AVeryLongUnbrokenTokenThatWouldOverflowANarrowPhoneScreenIfItCouldNotWrap/https://fortiguard.fortinet.com/psirt/FG-IR-24-535</p>
+    </article></li>
+    <li><article class="card">
+      <h2><a href="https://www.cve.org/CVERecord?id=CVE-2025-24472">CVE-2025-24472</a></h2>
+      <p class="product">Fortinet FortiOS and FortiProxy</p>
+      <p class="badges"><span class="badge">Unknown ransomware use</span></p>
+      <p class="action">Apply mitigations per vendor instructions.</p>
+    </article></li>
+  </ul>
+</main>
+</body>
+</html>

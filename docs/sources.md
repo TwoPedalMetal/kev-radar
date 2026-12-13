@@ -98,3 +98,20 @@ Firecrawl scraper because the session's network blocks it).
 |---|---|---|---|
 | S52 | Claude Code: Create custom subagents (front matter, tools, skills preload, nesting) | https://code.claude.com/docs/en/sub-agents | Cached 2026-12-13 |
 | S53 | Claude Code: Extend Claude with skills (SKILL.md format, front matter, supporting files) | https://code.claude.com/docs/en/skills | Cached 2026-12-13 |
+
+## Step 8 knowledge folders (`knowledge/`)
+
+| ID | Source | URL | Page date / notes |
+|---|---|---|---|
+| S54 | FIRST, CVSS v3.1 Specification ("specific configurations should not impact" the Base Score) | https://www.first.org/cvss/v3.1/specification-document | Read 2026-12-13 |
+| S55 | FIRST, CVSS v4.0 Specification (same rule; Attack Requirements metric) | https://www.first.org/cvss/v4-0/specification-document | Read 2026-12-13 |
+| S56 | CVE Program, cvelistV5 (CVE JSON 5 records, CNA and ADP containers) | https://github.com/CVEProject/cvelistV5 | Records for CVE-2024-21762 and CVE-2024-55591 read 2026-12-13 |
+| S57 | NVD vulnerability pages (NVD's own CVSS scores, which can differ from the CNA's) | https://nvd.nist.gov/vuln/detail/CVE-2024-21762 | Read through Firecrawl 2026-12-13 (NVD API blocked from this session) |
+| S58 | FortiGuard PSIRT FG-IR-24-015 (FortiOS SSL-VPN out-of-bounds write) | https://fortiguard.fortinet.com/psirt/FG-IR-24-015 | Read 2026-12-13 |
+| S59 | FortiGuard PSIRT FG-IR-24-535 (FortiOS/FortiProxy authentication bypass) | https://fortiguard.fortinet.com/psirt/FG-IR-24-535 | Read 2026-12-13 |
+| S60 | Apple HIG, Materials (Liquid Glass) | https://developer.apple.com/design/human-interface-guidelines/materials | Cached 2026-12-13 |
+| S61 | Apple HIG, Accessibility | https://developer.apple.com/design/human-interface-guidelines/accessibility | Cached 2026-12-13 |
+| S62 | Apple HIG, Writing | https://developer.apple.com/design/human-interface-guidelines/writing | Page changed 2025-12-16; cached 2026-12-12 |
+| S63 | OWASP Cheat Sheet, DOM based XSS Prevention | https://cheatsheetseries.owasp.org/cheatsheets/DOM_based_XSS_Prevention_Cheat_Sheet.html | Cached 2026-12-12 |
+| S64 | OWASP Gen AI Security Project, LLM01:2025 Prompt Injection | https://genai.owasp.org/llmrisk/llm01-prompt-injection/ | Modified 2025-04-17 |
+| S65 | MDN, Responsive web design | https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/CSS_layout/Responsive_Design | Cached 2026-12-12 |

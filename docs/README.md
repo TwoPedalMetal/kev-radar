@@ -77,5 +77,8 @@ a How it works page and a Resources page.
 
 ## Next step
 
-Answer the open questions in [decision-log.md](decision-log.md), then start
-assignment step 8 (a knowledge folder per agent), as laid out in doc 06 § 6. The agents and skills (step 7) are in `.claude/`.
+Step 8 is done: every agent has `knowledge/<agent>/` (README, `docs/` with
+source and retrieval date, `examples/` that were run) and a "Before you
+answer" section telling it to read that folder first. `test/team.test.mjs`
+checks both. Next: assignment step 9 (`docs/agent-brains.md`: names, models
+and personalities). Step 10 needs a new Claude Code session so the agents load.
