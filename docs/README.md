@@ -32,6 +32,7 @@ a How it works page and a Resources page.
 | 06 | Synthesis: pages, Agent Console flow, agent roster, security summary, build order by assignment step | [06-architecture-and-agent-console.md](06-architecture-and-agent-console.md) |
 | 07 | Testing, accessibility (WCAG 2.2 AA) and responsive layout | [07-testing-accessibility.md](07-testing-accessibility.md) |
 | 08 | Exposure checklist and saved vendor lists (feature design) | [08-exposure-checklist.md](08-exposure-checklist.md) |
+| 09 | Server-side auth check (guard spec) and sign-in callback rules (step 11) | [09-auth-check.md](09-auth-check.md) |
 | — | Expert roster and shared skills (assignment step 6) | [expert-roster.md](expert-roster.md) |
 | — | Agent names, models and personalities (assignment step 9) | [agent-brains.md](agent-brains.md) |
 | — | Assignment steps 10–16: what each asks and how to do it for KEV Radar | [assignment-steps.md](assignment-steps.md) |
@@ -92,3 +93,10 @@ name, a model and a personality, and maps models to API ids. Next: step 10
 (talk to the agents about the architecture), in a new Claude Code session so
 the updated agent files load. Every remaining step, with the setup you do by
 hand, is in [assignment-steps.md](assignment-steps.md).
+
+Step 11 Part A: the Supabase SQL is in `supabase/migrations/` (run by hand,
+in order) and `supabase/manual/promote-super-admin.sql`; the server-side
+check and callback rules are in [09-auth-check.md](09-auth-check.md); two
+agents joined, supabase-auth-engineer (Sora) and backend-engineer (Isaac).
+Next: your setup by hand (assignment-steps, "Setup done by hand"), then step
+12 in a new session so the new agents load.

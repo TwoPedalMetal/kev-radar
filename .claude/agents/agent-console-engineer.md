@@ -11,6 +11,7 @@ skills:
   - github-workflow
   - agent-console-security
   - secure-by-design
+  - supabase-auth
   - netlify-functions-blobs
   - web-platform-vanilla
   - accessibility-wcag22

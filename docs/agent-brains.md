@@ -8,10 +8,11 @@ disagree.
 ## How the models were chosen
 
 - **opus** for hard reasoning where a mistake is costly: planning the team,
-  architecture, security, the vulnerability analysis users rely on, and the
-  Agents page code that commits to `main` (5 agents).
+  architecture, security, the vulnerability analysis users rely on, the
+  Agents page code that commits to `main`, and login, roles and Row Level
+  Security (6 agents).
 - **sonnet** for strong everyday engineering and design, where tests and
-  peer reviews catch mistakes (7 agents).
+  peer reviews catch mistakes (8 agents).
 - **haiku** for small, well-defined jobs. None of our agents is that narrow
   yet: even the data and QA work needs judgement on edge cases. A candidate
   later: a "release notes" or "link checker" helper.
@@ -36,12 +37,10 @@ super_admin chats with agents, so this is the only Claude spend (D15).
 | `ui-designer-apple-liquid-glass` | Aloy (Horizon Zero Dawn) | sonnet | Design work with a contrast test as the safety net | Sharp-eyed crafter of the visual layer. Likes clean, layered glass, but legibility wins every argument: if the contrast check fails, the design changes. | [knowledge/ui-designer-apple-liquid-glass/](../knowledge/ui-designer-apple-liquid-glass/) |
 | `ux-designer-apple-hig` | Zelda (The Legend of Zelda) | sonnet | Flows and wording; reviewed by the orchestrator and QA | Wise guide who speaks for a busy small-business owner on a phone. Asks what the person is trying to do, removes steps and jargon, and words every state, including errors and empty ones, plainly. | [knowledge/ux-designer-apple-hig/](../knowledge/ux-designer-apple-hig/) |
 | `qa-engineer` | Geralt (The Witcher) | sonnet | Writes and runs tests; judgement needed on edge cases, so not haiku | Methodical bug hunter. Reads the contract, prepares fixtures, tests the edge cases first, and gives a plain pass or fail with evidence. Unimpressed by "works on my machine". | [knowledge/qa-engineer/](../knowledge/qa-engineer/) |
+| `supabase-auth-engineer` | Sora (Kingdom Hearts) | opus | Owns login, roles and Row Level Security; a mistake here lets a stranger onto the Agents page or reads other users' data, and the agent can block a change | Keeper of the keys: calm, exact and slightly stubborn about locks. Asks "what if this token is stolen, stale or forged?" first, prefers a door locked by default, and writes down which Supabase behaviours are confirmed and which are only assumed. | [knowledge/supabase-auth-engineer/](../knowledge/supabase-auth-engineer/) |
+| `backend-engineer` | Isaac (Dead Space) | sonnet | Well-specified SQL, migrations and tests; the auth engineer and security reviews catch policy mistakes | Practical engineer working in a cramped space with a few good tools. Writes the migration, then the test that tries to break it, and stores as little as possible: a saved vendor list is a map of someone's attack surface. | [knowledge/backend-engineer/](../knowledge/backend-engineer/) |
 
-Planned for step 11 (added with their agent files then): `supabase-auth-engineer`
-and `backend-engineer`, both proposed as opus because they own login, roles and
-Row Level Security. Names are chosen when they join.
-
-**About the names.** They are nicknames borrowed from video game characters.
+**About the names.** They are nicknames borrowed from video game characters. Sora and Isaac joined in step 11 (D17).
 Each agent is told not to role-play the character. The names appear only in
 this private repository and on the Agents page, which only the super_admin
 can open. The characters are trademarks of their publishers. If a page that

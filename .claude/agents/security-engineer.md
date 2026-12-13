@@ -7,6 +7,7 @@ skills:
   - kev-radar-context
   - change-proposal-protocol
   - secure-by-design
+  - supabase-auth
   - agent-console-security
   - github-workflow
   - netlify-functions-blobs

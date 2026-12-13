@@ -97,11 +97,23 @@ create policy "own row: update" on public.saved_stacks for update to authenticat
 create policy "own row: delete" on public.saved_stacks for delete to authenticated using ((select auth.uid()) = user_id);
 ```
 
-  No policy lets the admin read other users' rows. A sketch for the backend
-  engineer to finalise and test, not a migration yet.
+  No policy lets the admin read other users' rows. This was the sketch; the
+  real table is `supabase/migrations/20261213000300_saved_stacks.sql`
+  (step 11), which also revokes all privileges from `anon`, grants
+  `authenticated` only the four commands, sets `updated_at` in the database,
+  and adds a **content CHECK** (P17): at most 200 vendor strings of 1–120
+  characters, answers keyed by question id (`^[a-z0-9_-]{1,64}$`) with values
+  `yes`, `no` or `unsure` only. Tested in PGlite
+  (`knowledge/backend-engineer/examples/sql-harness.mjs`).
 - Store only vendor/product names and answer codes keyed by question id; no
   free text, no company names.
-- "Delete my saved data" button (deletes the row) and account deletion.
+- "Delete my saved data" button (deletes the row, RLS delete policy).
+  **Account deletion** can't be done from the browser with the publishable
+  key: deleting an `auth.users` row needs the secret key (never used, D44) or
+  the dashboard. Proposal P16: no in-app account deletion; accounts are
+  deleted by hand in the dashboard and all of them at teardown (D45); the
+  privacy note says so without publishing a contact address (Q15,
+  anonymity).
 
 **Why this is sensitive:** a saved vendor list plus "Yes / Not sure"
 answers is a map of a business's attack surface. Hence: owner-only RLS, no
