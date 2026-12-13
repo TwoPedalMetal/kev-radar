@@ -51,6 +51,8 @@ here (edit this file, or tell Claude) as you go. Claude can't do these.
       her. Prompts and tips: [step-10-interviews.md](step-10-interviews.md).
 - [ ] **Step 10:** list the decisions the experts asked for (answered in step 11).
 - [ ] **Step 11:** Supabase and Google setup by hand (Part B below).
+- [ ] **Step 12:** add the GitHub Actions workflow that runs `npm test` on
+      PRs and pushes to `main` (D25; agents can't edit `.github/`).
 - [ ] **Step 13:** connect Netlify, add the keys, turn off Deploy Previews,
       branch deploys and the Netlify Drawer.
 - [ ] **Step 13:** make the Netlify project public (the hand-in needs a
@@ -109,7 +111,7 @@ Code screenshots; only step 15 is screenshotted in the app.
 
 **Done when:** every expert has answered, and you have a list of their
 decisions to answer in step 11. Open questions already on record are
-docs/decision-log.md Q1–Q8, Q10–Q15, Q17, Q19–Q22.
+docs/decision-log.md Q1, Q2, Q5, Q7, Q8, Q10, Q12–Q15, Q19–Q22.
 
 ---
 
@@ -154,7 +156,7 @@ Supabase (supabase.com dashboard):
 5. Authentication → Sign In / Providers → Email: keep "Confirm email" on.
    Sign up with your own account, then turn **"Allow new users to sign up"
    off** (D18). Run `supabase/manual/promote-super-admin.sql` for your
-   account and turn on MFA. Sign-ups stay off until a second, normal account
+   account (no MFA, D26). Sign-ups stay off until a second, normal account
    has been shown to get "no access" on the Agents page; you turn them on
    before step 14.
 6. Run the Security Advisor after each migration (CLAUDE.md).
@@ -216,6 +218,9 @@ parallel, has them review each other, and produces a deploy-ready app.
 6. **Delivery:**
    - `netlify.toml` (functions, `included_files`, CSP with the KEV feed and
      Supabase hosts, the `ignore` rule);
+   - sign-in in the browser through one pinned supabase-js browser bundle in
+     `public/vendor/` (exact version, at least 14 days old, hash checked by a
+     test; no build step, D22);
    - run it locally to prove it works (`netlify build --offline`; see
      CLAUDE.md for session quirks);
    - a README with deploy steps and every environment variable;
@@ -226,6 +231,11 @@ parallel, has them review each other, and produces a deploy-ready app.
 **Already done (D20):** the Radar's data layer, `public/js/kev.mjs` with
 `test/kev.test.mjs`. Tell the orchestrator to build the UI on it rather than
 write a second one.
+
+**By hand (agents can't edit `.github/`, D25):** add the GitHub Actions
+workflow that runs `npm test` on pull requests and on pushes to `main`. Ask
+the team for the file's contents (actions pinned, D25), then commit
+it yourself on a branch with a PR. It sees no Netlify secrets.
 
 The build order in docs/06 § 6 suggests the Radar first (no secrets, no
 functions), then the Agents page. Doing it as two stacked PRs is fine.

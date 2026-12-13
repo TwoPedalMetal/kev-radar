@@ -28,7 +28,7 @@ worker, no offline mode.
 4. Results table/cards for the chosen vendors: CVE (link), vendor/product,
    name, date added, CISA federal due date (with "past" badge), ransomware
    use, forensic triage flag, required action, short description.
-5. Default sort (decision Q3): newest added first, with filters for
+5. Default sort (decision D28): newest added first, with filters for
    "ransomware: Known" and "added in last 30/90 days"; due date as an
    optional sort.
 6. All text through `textContent`; links built from validated values.
@@ -125,7 +125,7 @@ database grows beyond the `profiles` table (D14).
 
 | Threat | Control |
 |---|---|
-| Stolen/forged session token | `getUser` server check and role lookup on every request (D19), short JWT expiry, MFA |
+| Stolen/forged session token | `getUser` server check and role lookup on every request (D19), short JWT expiry; no MFA (D26): path allow-list that excludes `public/js/agents/**`, `public/vendor/**` and `public/js/config.mjs` (D23), server-side diff, `force: false` commit, Approve caps (D24). Residual risk: a stolen password or session can propose *and* Approve its own changes, up to 3 commits/day, to any allowed file under `public/` (including the Agents page HTML and modules it imports from outside `public/js/agents/`, so the console's code is not fully protected), until it is revoked |
 | Someone else signs up | Sign-ups off until the admin setup is tested (D18); new accounts get role `user`; role check is the real gate |
 | Secrets read by a preview build | Previews and branch deploys off; secrets production-only; production-context check in code |
 | Agent writes a malicious function or workflow | Path deny-list (`netlify/**`, `.github/**`, config files); no Workflows permission on the token; human Approve |

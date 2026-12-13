@@ -63,12 +63,19 @@ untouched.
    already (compare-and-swap on its status).
 3. `main` hasn't moved since the diff was shown (base SHA stored with the
    proposal); if it has, ask for a refresh.
-4. Every path passes the allow-list (`public/**`, `docs/**`, `test/**`,
-   `README.md`) and none hits the deny-list (`netlify/**`, `netlify.toml`,
-   `.github/**`, `package*.json`, `.npmrc`, `CLAUDE.md`, any `_headers` /
-   `_redirects`). Reject `..`, absolute paths, and symlink modes.
+4. Every path passes the allow-list (`public/**` except `public/js/agents/**`,
+   `public/vendor/**` and `public/js/config.mjs`, plus `docs/**`, `test/**`,
+   `README.md`; D23) and none hits the deny-list (`netlify/**`, `netlify.toml`,
+   `.github/**`, `package*.json`, `.npmrc`, `CLAUDE.md`, `.claude/**`,
+   `knowledge/**`, any `_headers` / `_redirects`; P7). Deny matches ignore
+   case. Also refuse the excluded folders themselves and their parents
+   (`public/js`, `public/vendor`): a blob or `sha: null` there replaces or
+   deletes the protected subtree. Reject `..`/`.`/empty segments, absolute
+   paths, characters outside `[A-Za-z0-9._-]`, and any mode but `100644`.
+   Reference: knowledge/security-engineer/examples/path-policy.mjs.
 5. Size caps per file and per proposal.
-6. Approve counters (per day, per month) under the Netlify credit budget.
+6. Approve counters under the Netlify credit budget: 3 per day, 10 per month
+   (D24).
 7. Commit message names the proposal id; no personal details.
 
 ## 5. Things to set on the repo
