@@ -159,12 +159,12 @@ Numbers (D35), per IP:
 - **Job status**, **Approve** and the **agent list** get no Netlify rule.
   The guard protects them (no Blobs write before the role check). Job status
   only reads one job and costs compute but no Claude spend; Approve relies
-  on its D24 counters.
+  on its D46 cap (12 in total).
 - Our own counters in Blobs (compare-and-swap, written only after the auth
   and role check): **50 chat turns a day, 15 jobs a day, 120 background-job
   minutes a month** (D36: its own monthly Blobs counter, checked by
   `jobs-start` before a job is queued and updated when a job ends; each job
-  has its own 10-minute deadline), Approves 3 a day and 10 a month (D24).
+  has its own 10-minute deadline), Approves 12 in total, no daily cap (D46).
 - After each deploy that adds or changes a rule, **read the deploy log** to
   confirm both rules were accepted, since an invalid rule doesn't fail the
   deploy.

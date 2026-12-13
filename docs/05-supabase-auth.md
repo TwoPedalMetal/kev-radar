@@ -139,7 +139,7 @@ anything. Decision Q7.
 | JWT expiry | 900 s (D33) | Limits a stolen token's life if it is never revoked (`getUser` already refuses a revoked session at once) |
 | Refresh-token reuse detection | On (D33) | A replayed refresh token ends the session **[UNVERIFIED]**: exact behaviour not checked in the docs |
 | CAPTCHA | Off (D42) | Built-in auth rate limits **[UNVERIFIED]** and `saved_stacks` size limits instead |
-| MFA (TOTP) | Not used: no `aal2` on Approve or job start (D26). The admin signs in with Google only, with Google 2-step verification, which partly substitutes (D34). Residual same-origin session risk accepted (D41) | Residual risk: a stolen password or session can propose *and* Approve its own changes (up to 3 commits/day, D24) to any allowed file under `public/`, until it is revoked (D26) |
+| MFA (TOTP) | Not used: no `aal2` on Approve or job start (D26). The admin signs in with Google only, with Google 2-step verification, which partly substitutes (D34). Residual same-origin session risk accepted (D41) | Residual risk: a stolen password or session can propose *and* Approve its own changes (up to 12 commits in total, D24) to any allowed file under `public/`, until it is revoked (D26) |
 | Signing keys | Leave the project default | `getUser` doesn't depend on the key type (D19) |
 
 ## 7. CSP and anonymity
