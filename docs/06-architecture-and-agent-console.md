@@ -97,10 +97,11 @@ responsive-web role because KEV Radar is not a PWA:
 | UX designer (Wren, `ux-designer-apple-hig`) | Flow | sonnet |
 | QA engineer | Node and Playwright tests, accessibility | sonnet |
 | Netlify engineer | `netlify.toml`, functions config, deploy settings, credits | sonnet |
+| Vulnerability analyst (added by you) | Exposure preconditions per CVE from the CVE record and vendor advisories | opus |
 | Supabase auth engineer (added in step 11) | Auth, profiles table, RLS | opus or sonnet |
 
-Optional, only if needed: an accessibility tester (Beach Day had one) and a
-content writer for How it works/Resources.
+No other optional roles (D12). A backend engineer joins only if the
+database grows beyond the `profiles` table (D14).
 
 ### How the Agents page uses them
 

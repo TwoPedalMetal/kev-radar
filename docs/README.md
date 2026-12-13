@@ -77,4 +77,4 @@ a How it works page and a Resources page.
 ## Next step
 
 Answer the open questions in [decision-log.md](decision-log.md), then start
-assignment step 7 (agent and skill files from [expert-roster.md](expert-roster.md)), as laid out in doc 06 § 6.
+assignment step 8 (a knowledge folder per agent), as laid out in doc 06 § 6. The agents and skills (step 7) are in `.claude/`.

@@ -91,3 +91,10 @@ Firecrawl scraper because the session's network blocks it).
 | S49 | W3C WAI, What's New in WCAG 2.2 | https://www.w3.org/WAI/standards-guidelines/wcag/new-in-22/ | Cached 2026-12-13 |
 | S50 | Playwright: Accessibility testing (`@axe-core/playwright`) | https://playwright.dev/docs/accessibility-testing | Cached 2026-12-12 |
 | S51 | Netlify file-based configuration: `[functions] included_files` | https://docs.netlify.com/build/configure-builds/file-based-configuration/ | Search excerpt, 2026-12-13 |
+
+## Claude Code
+
+| ID | Source | URL | Page date / notes |
+|---|---|---|---|
+| S52 | Claude Code: Create custom subagents (front matter, tools, skills preload, nesting) | https://code.claude.com/docs/en/sub-agents | Cached 2026-12-13 |
+| S53 | Claude Code: Extend Claude with skills (SKILL.md format, front matter, supporting files) | https://code.claude.com/docs/en/skills | Cached 2026-12-13 |

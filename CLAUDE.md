@@ -194,3 +194,17 @@ them up over time.
 - After pushing or opening a PR, tell me what you did and give me the link.
 - If something goes wrong (failed push, conflict), explain what happened
   and what my options are before doing anything risky.
+
+## Agent team (KEV Radar)
+- This repo has a team of Claude Code subagents in `.claude/agents/`, with
+  shared skills in `.claude/skills/`. Roster, skills and review gates:
+  `docs/expert-roster.md`. Product and architecture: `docs/README.md`.
+- Talk to the team through `@agent-orchestrator`. It plans work in waves and
+  runs every expert whose inputs are ready **in parallel**; it waits only when
+  one expert needs another's output.
+- Experts can't start other agents (`disallowedTools: Agent`). They hand work
+  back to the orchestrator, which passes it to the next expert and runs the
+  peer reviews. All hand-offs go through the orchestrator.
+- `npm test` includes `test/team.test.mjs`, which checks every agent's and
+  skill's front matter. Agents added or changed during a session may not load
+  until the next session.
