@@ -30,6 +30,7 @@ a How it works page and a Resources page.
 | 05 | Supabase Auth: keys, Google sign-in, RLS, role table, server-side checks | [05-supabase-auth.md](05-supabase-auth.md) |
 | 06 | Synthesis: pages, Agent Console flow, agent roster, security summary, build order by assignment step | [06-architecture-and-agent-console.md](06-architecture-and-agent-console.md) |
 | 07 | Testing, accessibility (WCAG 2.2 AA) and responsive layout | [07-testing-accessibility.md](07-testing-accessibility.md) |
+| 08 | Exposure checklist and saved vendor lists (feature design) | [08-exposure-checklist.md](08-exposure-checklist.md) |
 | — | Expert roster and shared skills (assignment step 6) | [expert-roster.md](expert-roster.md) |
 | — | Sources with URLs and dates | [sources.md](sources.md) |
 | — | Decisions: decided, proposed, open | [decision-log.md](decision-log.md) |

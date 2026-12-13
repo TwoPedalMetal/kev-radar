@@ -21,6 +21,9 @@ Status: **Decided** (rule already set, usually from CLAUDE.md or the brief),
 | D12 | Roster: the assignment's required roles only, with the mobile/PWA expert replaced by a responsive-web expert; no optional extras (decided 2026-12-13, was Q9) | You; see [expert-roster.md](expert-roster.md) |
 | D13 | Add a `vulnerability-analyst` agent (opus) that reads a KEV entry's CVE record and vendor advisories to list exposure preconditions (versions, features or settings that must be enabled, network reach, authentication, user interaction) with sources and a confidence level. It never says a business is "not affected"; KEV entries are exploited in the wild regardless | You, 2026-12-13 |
 | D14 | No separate backend engineer yet: the database is one `profiles` table with RLS, owned by supabase-auth-engineer. **Trigger to add one:** any second table or server-side data feature (saved vendor lists per user, stored exposure notes in Postgres, an audit log, scheduled jobs) | 2026-12-13 |
+| D15 | **Exposure checklist and saved vendor lists** ([08](08-exposure-checklist.md)): browser-only yes/no questions (Tier 1 generated from the feed, Tier 2 authored by the analyst as reviewed static files); only "No" sets an entry aside; signed-in users can save vendor lists and answers in Supabase with owner-only RLS. Visitors never trigger Claude calls, functions or deploys | You, 2026-12-13 |
+| D16 | Public sign-up on (role `user`); only `super_admin` uses the Agents page (was Q18) | Needed for per-user saved lists |
+| D17 | A `backend-engineer` agent joins in step 11 (D14 trigger met by the `saved_stacks` table) | 2026-12-13 |
 
 ## Proposed
 
@@ -34,7 +37,7 @@ Status: **Decided** (rule already set, usually from CLAUDE.md or the brief),
 | P6 | Fine-grained PAT: this repo only, Contents R/W only, no Workflows, 90-day expiry | [S33] |
 | P7 | Path allow/deny list for proposals; deny `netlify/**`, `netlify.toml`, `.github/**`, `package*.json`, `.npmrc`, `CLAUDE.md`, agent prompts | Token can otherwise write function code |
 | P8 | Role in `profiles.role`, no JWT hook; check role server-side on every request; `getUser` freshness check on Approve | [S38][S41] |
-| P9 | Sign-ups disabled in Supabase (see Q18: the assignment allows open sign-up) | Single user [S37] |
+| P9 | ~~Sign-ups disabled~~: superseded by D16 | |
 | P10 | Blobs with strong consistency for jobs and proposals; idempotent background job | [S11][S12] |
 | P11 | 2 Netlify rate-limit rules (chat/jobs start; status) + own counters in Blobs | Free plan cap [S16] |
 | P12 | No Supabase secret key in Netlify at all (role read with the user's own token) | Fewer secrets |
@@ -60,6 +63,8 @@ Status: **Decided** (rule already set, usually from CLAUDE.md or the brief),
 | Q15 | Credit CISA on the Resources page and link the KEV tip address, or no contact addresses on the site at all? | Default: credit CISA, link the KEV page, no email addresses |
 | Q16 | ~~Assignment text~~ | Resolved: you shared the page [S44] |
 | Q17 | Run tests in GitHub Actions on each PR as well as in sessions? (You add the workflow by hand; agents can't edit `.github/`) | Default: not yet; revisit at step 12 |
-| Q18 | Sign-up: allow anyone to register (assignment and Beach Day: students may create accounts, only super_admin can use agents) or disable sign-ups (only you)? | Default: disabled; the role check protects the Agents page either way |
+| Q18 | ~~Sign-up policy~~ | Resolved: D16 |
 | Q19 | New dev dependencies for tests: `@playwright/test` and `@axe-core/playwright` (pinned, ≥ 14 days old) | Default: yes, added in step 12 |
-| Q20 | Where do the analyst's exposure notes appear? (a) only in chat on the Agents page; (b) also on the public Radar page as reviewed static notes (`public/data/exposure/*.json`) committed through Approve, batched so one deploy carries many notes; (c) generated live per visitor (costs API credits per view, so no). Does the live analyst get Claude's web fetch tool to read advisories (cost and prompt-injection exposure)? | Default: (b) with batching; web fetch decided after step 8 research |
+| Q20 | ~~Where exposure notes appear~~ | Resolved: D15 (reviewed static files, batched). Whether the live analyst may fetch advisories from the web: decided after step 8 |
+| Q21 | Saving for signed-in users: on by default or opt-in? | Default: opt-in |
+| Q22 | Which CVEs get Tier 2 condition questions first? | Default: ransomware-known, then added in the last 12 months, then your vendors |
