@@ -72,18 +72,53 @@ GET /api/jobs/:id every 2–3 s ▶ job-status (strong read; delete once read)
 
 ## 4. Agents
 
-The Beach Day example runs 12 named agents with an orchestrator [S45]. For
-a one-person project, propose **3 agents** (decision Q9):
+The assignment builds the team as **Claude Code project subagents in this
+repo** (steps 6–9 [S44]): one file per agent in `.claude/agents/`, shared
+skills in `.claude/skills/<name>/SKILL.md`, a `knowledge/<agent>/` folder
+each (docs with sources + run examples), and a model and personality per
+agent listed in `docs/agent-brains.md`. No separate repo. The same files
+are what the Agents page lists and chats with.
 
-| Agent | Model | Effort | Role |
-|---|---|---|---|
-| Lead / orchestrator | `claude-opus-5-5` | high | Plans changes, writes code proposals |
-| Security reviewer | `claude-opus-5-5` | medium | Reviews each proposal against CLAUDE.md rules before it's shown |
-| Docs & content | `claude-sonnet-5-5` or `claude-haiku-5-5` | low | How it works / Resources text, summaries |
+### Roster (step 6, adapted)
 
-Each agent = a system prompt + tool set + model + effort. Prompts and the
-roster live in the repo (`agents/`), but on the deny-list for proposals so
-agents can't edit their own instructions.
+The assignment requires these roles [S44]; the PWA role becomes a
+responsive-web role because KEV Radar is not a PWA:
+
+| Role | Job | Likely model (step 9) |
+|---|---|---|
+| Orchestrator | Plans waves, runs experts in parallel, routes hand-offs | opus |
+| Meta agent (agent-builder) | Builds and improves agents and skills | opus or sonnet |
+| Software architect | Overall design, risks | opus |
+| API integration expert (KEV feed) | Feed schema, validation, vendor aliases, BOD 26-04 wording | sonnet |
+| Responsive web expert (replaces mobile/PWA) | Layouts across phone/desktop, performance of the 1.9 MB feed | sonnet |
+| Security engineer | Secrets, auth, path lists, prompt injection, CSP | opus |
+| Agent-console engineer | Claude API and GitHub commits from functions, jobs, Blobs | opus |
+| UI designer (Sable, `ui-designer-apple-liquid-glass`) | Look | sonnet |
+| UX designer (Wren, `ux-designer-apple-hig`) | Flow | sonnet |
+| QA engineer | Node and Playwright tests, accessibility | sonnet |
+| Netlify engineer | `netlify.toml`, functions config, deploy settings, credits | sonnet |
+| Supabase auth engineer (added in step 11) | Auth, profiles table, RLS | opus or sonnet |
+
+Optional, only if needed: an accessibility tester (Beach Day had one) and a
+content writer for How it works/Resources.
+
+### How the Agents page uses them
+
+- A function reads `.claude/agents/*.md` (front matter: name, description,
+  `model:`; body: personality and rules) and the agent's `knowledge/` folder,
+  and maps `opus`/`sonnet`/`haiku` to API model ids (`claude-opus-5-5`,
+  `claude-sonnet-5-5`, `claude-haiku-5-5`) [S20].
+- Netlify bundles extra files into a function with `included_files` globs
+  under `[functions]` in `netlify.toml` [S51], e.g.
+  `[".claude/agents/*.md", ".claude/skills/**", "knowledge/**"]`. Watch the
+  size: knowledge folders can grow, and every chat turn sends the agent's
+  knowledge as input tokens (cache it).
+- `.claude/**` and `knowledge/**` stay on the proposal deny list so an agent
+  can't rewrite its own (or another agent's) instructions from the live app.
+- Assignment step 5 also asks about a "password gate". We use Supabase login
+  plus the super_admin role check instead; Beach Day found that a Netlify
+  site password needs a paid plan [S45] (**[UNVERIFIED]** in Netlify's own
+  docs during this research).
 
 ## 5. Security summary
 
@@ -98,15 +133,20 @@ agents can't edit their own instructions.
 | XSS via feed data | `textContent` only; strict CSP (`script-src 'self'`, no inline) |
 | Identifying the owner | Anonymity test on `public/`; neutral Supabase project and OAuth app names; no emails on the served site |
 
-## 6. Build order (proposed)
+## 6. Build order (follows the assignment [S44])
 
-1. Radar page with mocked KEV JSON in tests (no secrets, no functions).
-2. How it works + Resources pages.
-3. Supabase project, sign-in page, `profiles` table + RLS.
-4. Functions: auth helper + chat (streamed, 25 s).
-5. Background jobs + status polling.
-6. Proposals + diff view + Approve (GitHub commit).
-7. Hardening: limits, rate rules, Security Advisor, MFA.
+| Step | What | Where |
+|---|---|---|
+| 5 | This research | This PR |
+| 6 | Roster + shared skills → `docs/expert-roster.md` | Same repo |
+| 7 | `.claude/agents/*.md`, `.claude/skills/*/SKILL.md`, team section in CLAUDE.md | Same repo |
+| 8 | `knowledge/<agent>/docs` and `examples/` (run every example) | Same repo |
+| 9 | Models and personalities → `docs/agent-brains.md` | Same repo |
+| 10 | Interview the architect, KEV API, security and responsive-web experts (screenshots for hand-in) | **New Claude Code session**: agents created in a session may not load until the next one [S44] |
+| 11 | Supabase login + supabase-auth-engineer agent | Orchestrator |
+| 12 | Orchestrator builds the app in waves (Radar first: no secrets, no functions) | Orchestrator |
+| 13–15 | Deploy, keys, test, change the app from the Agents page | You + Netlify |
 
-Each step is one PR. From step 4 on, previews are off, so test locally with
-fakes and batch merges.
+Each step is one PR (CLAUDE.md), not a push to `main` as in the assignment.
+From step 12 on, previews are off, so test locally with fakes and batch
+merges.

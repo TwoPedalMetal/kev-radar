@@ -75,9 +75,19 @@ Firecrawl scraper because the session's network blocks it).
 
 | ID | Source | URL | Notes |
 |---|---|---|---|
+| S44 | Course assignment: "Build Any App With Your Own AI Agent Team" (steps 1–16), saved page provided by you | claude.ai artifact (not publicly readable) | Screenshots dated November 2026; read 2026-12-13 |
 | S45 | Beach Day example project (course example): README, docs/README.md, 03-architecture-netlify, 04-agent-console, 05-claude-api, expert roster | https://github.com/fenago/BeachDay | Read 2026-12-13 |
+| — | Our own AuditSwarm repo (`test/functions.test.mjs`: local Anthropic SSE mock) | https://github.com/TwoPedalMetal/auditswarm | Prior art, not an official source |
 | — | Our own `supabase-template` repo (`netlify/lib/auth.mjs`, `user_roles` migration) | private | Prior art, not an official source |
 | — | CLAUDE.md "Netlify" section: ~30 s observed cutoff for streamed functions | this repo | Our measurement, not Netlify documentation |
 
-The course assignment page (a claude.ai artifact link) could not be read from
-this session, so these docs follow the Beach Day example's structure instead.
+## Testing and accessibility
+
+| ID | Source | URL | Page date / notes |
+|---|---|---|---|
+| S46 | Node.js `node:test` API docs | https://nodejs.org/api/test.html | Last modified 2026-12-09 |
+| S47 | Playwright: Mock APIs | https://playwright.dev/docs/mock | Cached 2026-12-13 |
+| S48 | W3C, WCAG 2.2 Recommendation | https://www.w3.org/TR/WCAG22/ | Cached 2026-12-13 |
+| S49 | W3C WAI, What's New in WCAG 2.2 | https://www.w3.org/WAI/standards-guidelines/wcag/new-in-22/ | Cached 2026-12-13 |
+| S50 | Playwright: Accessibility testing (`@axe-core/playwright`) | https://playwright.dev/docs/accessibility-testing | Cached 2026-12-12 |
+| S51 | Netlify file-based configuration: `[functions] included_files` | https://docs.netlify.com/build/configure-builds/file-based-configuration/ | Search excerpt, 2026-12-13 |

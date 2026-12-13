@@ -4,8 +4,9 @@ Researched 2026-12-13. Research only: no app code yet. Each document cites
 its sources inline as `[S#]` (listed in [sources.md](sources.md)) and marks
 anything not confirmed in an official source **[UNVERIFIED]**.
 
-The course assignment page could not be opened from this session, so the
-structure follows the course's Beach Day example repo [S45].
+This is step 5 of the course assignment [S44]. The structure follows the
+course's Beach Day example repo [S45]. The agent team (steps 6–9) will live in
+this same repo.
 
 ## What KEV Radar is
 
@@ -27,7 +28,8 @@ a How it works page and a Resources page.
 | 03 | Claude API: Messages, models, effort, tool use, structured outputs, streaming, errors, spend | [03-claude-api.md](03-claude-api.md) |
 | 04 | GitHub REST API: fine-grained PAT, atomic commits, Approve checks | [04-github-rest-api.md](04-github-rest-api.md) |
 | 05 | Supabase Auth: keys, Google sign-in, RLS, role table, server-side checks | [05-supabase-auth.md](05-supabase-auth.md) |
-| 06 | Synthesis: pages, Agent Console flow, agents, security summary, build order | [06-architecture-and-agent-console.md](06-architecture-and-agent-console.md) |
+| 06 | Synthesis: pages, Agent Console flow, agent roster, security summary, build order by assignment step | [06-architecture-and-agent-console.md](06-architecture-and-agent-console.md) |
+| 07 | Testing, accessibility (WCAG 2.2 AA) and responsive layout | [07-testing-accessibility.md](07-testing-accessibility.md) |
 | — | Sources with URLs and dates | [sources.md](sources.md) |
 | — | Decisions: decided, proposed, open | [decision-log.md](decision-log.md) |
 
@@ -64,10 +66,14 @@ a How it works page and a Resources page.
 10. **Supabase:** publishable key in the browser, RLS on every table, role
     checked server-side on every request with `getClaims`, sign-ups
     disabled for a single admin [S35][S37][S38][S41].
-11. **Free plan budget**: 300 credits/month ≈ 20 production deploys, so
+11. **Testing without live services**: Node's test runner (stable, built-in
+    mocks and fake timers), Playwright route mocks for the feed, Supabase and
+    GitHub, a local Anthropic SSE mock (AuditSwarm's pattern), axe scans for
+    WCAG 2.2 AA. None of it runs in the Netlify build [S46][S47][S50].
+12. **Free plan budget**: 300 credits/month ≈ 20 production deploys, so
     Approve needs a cap [S17][S18].
 
 ## Next step
 
 Answer the open questions in [decision-log.md](decision-log.md), then start
-the build order in doc 06 § 6 (Radar page first: no secrets, no functions).
+assignment step 6 (the roster), as laid out in doc 06 § 6.
