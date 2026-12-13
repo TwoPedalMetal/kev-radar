@@ -54,8 +54,10 @@ Radar is deliberately not a PWA.
   own `/api/*` functions (or run them locally against fakes), and GitHub.
   The Approve flow is tested against a fake GitHub that records the
   trees/commits/refs calls, as the Beach Day example did [S45].
-- Adding `@playwright/test` is a new dev dependency: pin an exact version at
-  least 14 days old, commit `package-lock.json` (CLAUDE.md). `.npmrc`
+- **Decided (D47, was Q19):** `@playwright/test` and `@axe-core/playwright`
+  are added in step 12 as dev dependencies: exact versions at least 14 days
+  old, `package-lock.json` committed (CLAUDE.md). Browser tests never run in
+  the Netlify build. `.npmrc`
   `ignore-scripts=true` doesn't matter here because the browser is already
   installed in the session.
 
@@ -76,8 +78,8 @@ WCAG 2.2 was published on 2023-10-05 and adds nine success criteria to 2.1
 Long-standing criteria that matter most here: 1.4.3 contrast (4.5:1 for
 body text) [S48], especially for colour-coded badges (ransomware, past
 due), which must also carry text, not colour alone (1.4.1); 1.3.1 info and
-relationships (a real `<table>` with headers, or a list with headings, for
-results); 4.1.3 status messages (announce "42 vulnerabilities for 3
+relationships (results are a list of cards with headings, `ul`/`li`/`article`,
+not a `<table>`, D49); 4.1.3 status messages (announce "42 vulnerabilities for 3
 vendors" and "Loading catalog…" through a live region); 2.1.1 keyboard
 access for the vendor picker and the Approve button.
 
@@ -95,19 +97,35 @@ access for the vendor picker and the Approve button.
   recommend manual assessment as well [S50]. Plan one manual keyboard and
   screen-reader pass (VoiceOver on iPhone, NVDA or Narrator on Windows)
   before hand-in.
-- Second new dev dependency: pinned and justified like Playwright.
+- Second new dev dependency: pinned and justified like Playwright (D47).
 
 ## 5. Responsive layout (instead of PWA installability)
 
 - No manifest, no service worker, no install prompt: nothing to test for
   installability, and no offline cache that could show a stale catalog.
-- Test at three viewports with Playwright device emulation: a small phone
-  (e.g. iPhone SE size), a large phone, and desktop. Results switch from a
-  table (desktop) to cards (phone); nothing scrolls horizontally except
-  code in the diff view.
+- Layout decisions D48–D52 and D54 (Faith's step-12 plan, 2026-12-13): one
+  card list, one column on phones, grid rows with a column-header row from
+  48rem (no table-to-card swap); render cap of 25 with "Show 25 more";
+  header static on phones, sticky from 48rem.
+- Test at three viewports with Playwright and route mocks: **320×568**,
+  **390×844** and **1280×800**. Assertions:
+  - no horizontal scroll (`scrollWidth <= clientWidth`), also at 200% text,
+    except code in the diff view;
+  - nothing renders before a vendor is picked; then 25 cards and
+    "Showing 25 of N"; "Show 25 more" adds 25; a filter change resets to 25;
+    focus stays on the button or moves to the first new card;
+  - header static below 48rem; from 48rem sticky and never covering the
+    focused element (2.4.11);
+  - targets ≥ 24 px, primary controls (Retry, Show more) ≥ 44 px;
+  - the static `role="status"` loading text is present, and the error state
+    has a Retry button;
+  - axe finds no violations in the empty, results and error states.
 - 1.9 MB feed on a phone: show a loading state, then parse once. Measure
-  parse time on a throttled CPU in Playwright **[UNVERIFIED]** whether this
-  needs a Web Worker; likely not for 1,826 entries.
+  parse and render on a 4–6× throttled CPU with a generated 1,826-entry
+  fixture; that run sets the performance budget (D57) and decides whether a
+  Web Worker is needed (D54; none unless it shows a long task). Faith's
+  desktop measurement: 212 KB gzip, ~17 ms cold parse; the phone figure is
+  **[UNVERIFIED]** until the throttled run and the step-14 device check.
 
 ## 6. Proposed test layers
 

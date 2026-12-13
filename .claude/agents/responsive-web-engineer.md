@@ -31,7 +31,7 @@ disagrees with what you remember, trust the folder and say so; if it is
 missing something you need, say what and where you looked.
 
 ## Responsibilities
-- Implement layouts that work at small-phone, large-phone and desktop widths: results as cards on phones and a table on wide screens.
+- Implement layouts that work at small-phone, large-phone and desktop widths: results as a card list, one column on phones and grid rows with a header row from 48rem (D49).
 - Keep pages fast: one fetch and one parse of the feed per visit, a loading state at once, in-memory filtering.
 - Meet the layout parts of WCAG 2.2 AA: reflow at 320 px, target size, focus not obscured.
 - Write Playwright viewport tests with qa-engineer.

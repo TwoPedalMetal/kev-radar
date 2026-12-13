@@ -53,6 +53,17 @@ Status: **Decided** (rule already set, usually from CLAUDE.md or the brief),
 | D44 | **Confirmed defaults and rules.** (1) Netlify Free, Deploy Previews and branch deploys off (was Q1). (2) Role in `profiles.role`, no JWT hook (was Q7, P8). (3) Repo private until the step-16 history check (was Q14). (4) P11 and P12 as written (no Supabase secret key in Netlify). (5) New env vars `GITHUB_REPO`, `JOB_TRIGGER_SECRET`, `SUPER_ADMIN_USER_ID`; `URL` is set by Netlify. (6) **F2:** the sign-up trigger inserts the literal `'user'` and never reads `user_metadata`; `profiles` has no insert/update/delete policies and those grants are revoked from `anon` and `authenticated`. (7) **R6:** `saved_stacks` gets size `CHECK`s and a per-user row cap. (8) **R7:** `netlify.toml` has no build command; nothing from the repo runs in the build | You, 2026-12-13. Trade-off: role changes are SQL by hand; a new build step would need a decision |
 | D45 | **Teardown after grading:** revoke the GitHub token and the Anthropic key, delete the Netlify site and the Supabase project (step 16) | You, 2026-12-13. Removes the standing risk of D41; nothing keeps running or billing |
 | D46 | **Approve cap: 12 in total, no daily cap** (replaces D24's 3 per day and 10 per month). One Blobs counter that never resets, checked with compare-and-swap before each commit; the 13th Approve gets 429. 12 deploys = 180 credits, leaving about 70 of the 252 left at the time for Claude Code merges and agent compute (D36), so even a stolen session (D41) can't use up the Free credits and stop the site before grading. Approve spends Netlify credits, not Anthropic credits, so D38's $20 limit doesn't bound it | You, 2026-12-13. The app is handed in on 2026-12-14 and torn down after grading (D45); a daily cap would block quick fixes on demo day. Trade-off: a stolen session can make up to 12 commits in one day instead of 3; raising the cap needs a Claude Code PR and a deploy |
+| D47 | **Browser-test dev dependencies** (was Q19): add `@playwright/test` and `@axe-core/playwright` in step 12 as dev dependencies, exact versions at least 14 days old, `package-lock.json` committed, `.npmrc` `ignore-scripts=true` kept. Browser tests run in Claude Code sessions and CI (D25), never in the Netlify build (D6, D44 R7) | You (Faith's step-12 plan), 2026-12-13. Real-browser, layout and axe checks that `node --test` can't do. Trade-off: two more packages to keep pinned and update by hand |
+| D48 | **Long fields** (was Q5, default): `requiredAction` is collapsed in native `<details>`/`<summary>`; `forensicTriage` Yes is a text badge plus the D31 small-business hint (settles P3) | You (Faith's plan), 2026-12-13. Short cards on phones; native disclosure is keyboard and screen-reader accessible with no script. Trade-off: the action text is one tap away |
+| D49 | **Results layout:** a list of cards (`ul`/`li`/`article`), one column on phones, grid rows with a column-header row from 48rem; not a semantic `<table>`. Main content max width ~72rem. Cards use `overflow-wrap: anywhere` (some `notes` tokens are 250-character URLs). No horizontal scroll at 320 CSS px, also at 200% text. Targets ≥ 24 px (WCAG 2.5.8), primary controls ≥ 44 px | You (Faith's plan), 2026-12-13. One markup and reading order for every width; no table-to-card swap. Trade-off: the desktop column-header row is visual, so each card must still label its own fields for screen readers |
+| D50 | **Render cap:** nothing is rendered until a vendor is picked; then the first 25 results and a "Show 25 more" button with a count ("Showing 25 of N"). A filter change resets to 25. After "Show more", focus stays on the button or moves to the first new card. No infinite scroll, no virtualisation, never the full catalog. Rendering everything at once is the most common mistake Faith named; the download (212 KB gzip) and cold parse (~17 ms, desktop measurement) are not the problem | You (Faith's plan), 2026-12-13. Keeps the DOM small on phones with simple code. Trade-off: a long list needs several taps |
+| D51 | **Vendor picker and empty state:** before a pick the page shows vendor search, a "Most common" list and optionally the 10 newest entries. The picker is search-first, shows at most ~30 matches plus "N more, keep typing", shows picked vendors as removable chips, and has no nested scroll box | You (Faith's plan), 2026-12-13. Useful first screen without rendering the catalog; works by keyboard and on small screens. Trade-off: a vendor outside the first ~30 matches needs more typing |
+| D52 | **Header:** static on phones; sticky only from 48rem, with `scroll-padding-top` so it never covers the focused element (WCAG 2.4.11, checked at 200% text) | You (Faith's plan), 2026-12-13. A sticky header eats too much of a phone screen at large text. Trade-off: on phones navigation is a scroll to the top away |
+| D53 | **CSP `connect-src` adds `https://raw.githubusercontent.com`** in the step-12 PR, made by netlify-engineer and reviewed by security-engineer. Until then the browser blocks the feed fetch (D2, D20) | You (Faith's plan), 2026-12-13. Route-mocked tests can't catch a missing host and Deploy Previews are off (D6), so the first real check is production: check the feed loads right after the step-12 deploy |
+| D54 | **Feed loading:** one fetch and one parse per Radar visit; no copy of the feed in `localStorage` or `sessionStorage`; a static `role="status"` loading text in the HTML; error states with a 44 px Retry button. **No Web Worker** unless the CPU-throttled Playwright test shows a long task; adding one needs a new decision narrowing `worker-src` (D30) | You (Faith's plan), 2026-12-13. Simplest loading that keeps the CSP as is; loading text shows before any script runs. Trade-off: every visit downloads the feed again (HTTP cache, `max-age=300`, helps) |
+| D55 | **Saving is opt-in** (was Q21, default): signed-in users choose to save to `saved_stacks`; loading saved lists never delays the feed or the loading state | You (Faith's plan), 2026-12-13. Nothing about a stack leaves the browser without a choice; the Radar never waits on Supabase. Trade-off: one more step for users who want saving |
+| D56 | **Tier 2 files** (was Q22): fetched lazily, only for picked vendors, after the feed has rendered. Authoring order stays the default: ransomware Known first, then added in the last 12 months, then your vendors | You (Faith's plan), 2026-12-13. No extra requests on the first view. Trade-off: Tier 2 questions appear a moment after the results |
+| D57 | **Performance budget** set after the first CPU-throttled (4–6×) Playwright run, e.g. first results within a few seconds; real-device check in step 14 | You (Faith's plan), 2026-12-13. A number from a measurement, not a guess. Trade-off: no budget until that run exists |
 
 ## Proposed
 
@@ -60,7 +71,7 @@ Status: **Decided** (rule already set, usually from CLAUDE.md or the brief),
 |---|---|---|
 | P1 | Describe due dates as **CISA federal due dates under BOD 26-04** (not BOD 22-01, which was revoked 2026-06-10) | [S5][S7] |
 | P2 | ~~Pick by vendor~~: decided, see D28 | |
-| P3 | Show `forensicTriage` as a badge ("CISA requires forensic triage for federal agencies") | New field [S3] |
+| P3 | ~~Show `forensicTriage` as a badge~~: decided, see D48 (badge + D31 hint) | New field [S3] |
 | P4 | CVE link built from validated `cveID` | Avoids trusting URLs from `notes` |
 | P5 | Commit via the Git Database API (one atomic commit per Approve) with `force: false` | [S34] |
 | P6 | Fine-grained PAT: this repo only, Contents R/W only, no Workflows, 90-day expiry (expiry refined by D37) | [S33] |
@@ -80,7 +91,7 @@ Status: **Decided** (rule already set, usually from CLAUDE.md or the brief),
 | Q2 | ~~Accept the BOD 26-04 correction and the "federal due date, not your legal deadline" wording?~~ | Resolved: D31 |
 | Q3 | ~~Default ranking~~ | Resolved: D28 |
 | Q4 | ~~CVE link target~~ | Resolved: D28 |
-| Q5 | Show `forensicTriage` and the long `requiredAction` text in full or collapsed? | Default: badge + collapsed text |
+| Q5 | ~~`forensicTriage` and `requiredAction` in full or collapsed~~ | Resolved: D48 |
 | Q6 | ~~Vendor-level picking~~ | Resolved: D28 |
 | Q7 | ~~Role storage~~ | Resolved: D44 |
 | Q8 | ~~Google sign-in at launch~~ | Resolved: D34 |
@@ -94,7 +105,7 @@ Status: **Decided** (rule already set, usually from CLAUDE.md or the brief),
 | Q16 | ~~Assignment text~~ | Resolved: you shared the page [S44] |
 | Q17 | ~~Tests in GitHub Actions~~ | Resolved: D25 |
 | Q18 | ~~Sign-up policy~~ | Resolved: D16, D18 |
-| Q19 | New dev dependencies for tests: `@playwright/test` and `@axe-core/playwright` (pinned, ≥ 14 days old) | Default: yes, added in step 12 |
+| Q19 | ~~Test dev dependencies~~ | Resolved: D47 |
 | Q20 | ~~Where exposure notes appear; live web fetching~~ | Resolved: D15, D43 (no web fetching at launch) |
-| Q21 | Saving for signed-in users: on by default or opt-in? | Default: opt-in |
-| Q22 | Which CVEs get Tier 2 condition questions first? | Default: ransomware-known, then added in the last 12 months, then your vendors |
+| Q21 | ~~Saving on by default or opt-in~~ | Resolved: D55 (opt-in) |
+| Q22 | ~~Tier 2 order~~ | Resolved: D56 (default order; fetched lazily) |
