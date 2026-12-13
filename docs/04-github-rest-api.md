@@ -81,8 +81,8 @@ untouched.
    paths, characters outside `[A-Za-z0-9._-]`, and any mode but `100644`.
    Reference: knowledge/security-engineer/examples/path-policy.mjs.
 5. Size caps per file and per proposal.
-6. Approve counters under the Netlify credit budget: 3 per day, 10 per month
-   (D24).
+6. Approve counter under the Netlify credit budget: 12 in total, no daily
+   cap (D46).
 7. Commit message names the proposal id; no personal details.
 
 ## 5. Things to set on the repo

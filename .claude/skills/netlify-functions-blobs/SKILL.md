@@ -16,6 +16,6 @@ Research: docs/02-netlify.md.
 - Browser polls a status function every 2–3 s; the status function deletes the result once read.
 - Blobs: `getStore` is site-wide (shared across deploy contexts). Read job and proposal state with `consistency: "strong"`. Use `onlyIfNew` to create and `onlyIfMatch` (ETag) for counters and state changes.
 - Ids: 128-bit random, format-checked before any store lookup.
-- Rate limits (D35): we stay on Free, which allows 2 code-based `rateLimit` rules per project (one per function). They go to **chat** and **job start**, 20/60 s per IP each; job status, Approve and the agent list get none and rely on the guard and counters. Blobs counters: 50 chat turns/day, 15 jobs/day, 120 job-minutes/month (D36), Approves 3/day and 10/month (D24). Read the deploy log: an invalid rule doesn't fail the deploy.
+- Rate limits (D35): we stay on Free, which allows 2 code-based `rateLimit` rules per project (one per function). They go to **chat** and **job start**, 20/60 s per IP each; job status, Approve and the agent list get none and rely on the guard and counters. Blobs counters: 50 chat turns/day, 15 jobs/day, 120 job-minutes/month (D36), Approves 12 in total, no daily cap (D46). Read the deploy log: an invalid rule doesn't fail the deploy.
 - Bundle agent files with `[functions] included_files` in `netlify.toml`.
 - Test with local fakes; `netlify dev` fails in Claude Code sessions, and running functions locally needs `env -u NODE_OPTIONS`.
