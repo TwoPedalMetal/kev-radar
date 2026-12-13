@@ -33,6 +33,7 @@ a How it works page and a Resources page.
 | 08 | Exposure checklist and saved vendor lists (feature design) | [08-exposure-checklist.md](08-exposure-checklist.md) |
 | — | Expert roster and shared skills (assignment step 6) | [expert-roster.md](expert-roster.md) |
 | — | Agent names, models and personalities (assignment step 9) | [agent-brains.md](agent-brains.md) |
+| — | Assignment steps 10–16: what each asks and how to do it for KEV Radar | [assignment-steps.md](assignment-steps.md) |
 | — | Sources with URLs and dates | [sources.md](sources.md) |
 | — | Decisions: decided, proposed, open | [decision-log.md](decision-log.md) |
 
@@ -86,4 +87,5 @@ checks both.
 Step 9 is done: [agent-brains.md](agent-brains.md) gives every agent a first
 name, a model and a personality, and maps models to API ids. Next: step 10
 (talk to the agents about the architecture), in a new Claude Code session so
-the updated agent files load.
+the updated agent files load. Every remaining step, with the setup you do by
+hand, is in [assignment-steps.md](assignment-steps.md).
