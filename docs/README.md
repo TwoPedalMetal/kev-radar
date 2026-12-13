@@ -30,6 +30,7 @@ a How it works page and a Resources page.
 | 05 | Supabase Auth: keys, Google sign-in, RLS, role table, server-side checks | [05-supabase-auth.md](05-supabase-auth.md) |
 | 06 | Synthesis: pages, Agent Console flow, agent roster, security summary, build order by assignment step | [06-architecture-and-agent-console.md](06-architecture-and-agent-console.md) |
 | 07 | Testing, accessibility (WCAG 2.2 AA) and responsive layout | [07-testing-accessibility.md](07-testing-accessibility.md) |
+| — | Expert roster and shared skills (assignment step 6) | [expert-roster.md](expert-roster.md) |
 | — | Sources with URLs and dates | [sources.md](sources.md) |
 | — | Decisions: decided, proposed, open | [decision-log.md](decision-log.md) |
 
@@ -76,4 +77,4 @@ a How it works page and a Resources page.
 ## Next step
 
 Answer the open questions in [decision-log.md](decision-log.md), then start
-assignment step 6 (the roster), as laid out in doc 06 § 6.
+assignment step 7 (agent and skill files from [expert-roster.md](expert-roster.md)), as laid out in doc 06 § 6.
