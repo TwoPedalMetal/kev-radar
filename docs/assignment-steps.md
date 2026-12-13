@@ -31,7 +31,7 @@ differs from KEV Radar, this file says what we do instead.
 | 8 | Knowledge folders → `knowledge/<agent>/` | Done (PR #5) |
 | 9 | Brains and personalities → `docs/agent-brains.md` | Done (PR #6) |
 | 10 | Interview the experts | **Interviews done** (Gordon, Lara, Snake, Faith); screenshots to take |
-| 11 | Login: Supabase email/password + Google, one super admin | **Done** (PR #26; SQL applied and admin promoted 2026-12-13). Left for later: the D18 sign-up test (step 12) and Site URL/redirect URLs (step 13) |
+| 11 | Login: Supabase email/password + Google, one super admin | **Done** (PR #26; SQL applied and admin promoted 2026-12-13). Left: the `rls_auto_enable` revoke, and Site URL/redirect URLs (step 13) |
 | 12 | Orchestrator builds the app | To do |
 | 13 | Deploy on Netlify, add keys | To do |
 | 14 | Test on phone and desktop | To do |
@@ -135,17 +135,18 @@ Done outside the repo. No keys, IDs or account names are recorded here.
 - [x] Sign-up trigger check (D44): `private.handle_new_user` is SECURITY
       DEFINER with `search_path ''`, inserts the literal `'user'` and never
       reads user metadata; `profiles` has only the "read own row" policy.
-- [ ] Dashboard: "Allow anonymous sign-ins" is **off**, and Data API →
+- [x] Dashboard: "Allow anonymous sign-ins" is **off**, and Data API →
       Exposed schemas lists only `public` (and `graphql_public`), not
       `private`.
-- [x] Security Advisor (2026-12-13): 0 errors. Three warnings, none from our
+- [ ] Security Advisor (2026-12-13): 0 errors. Three warnings, none from our
       migrations:
       - two on `public.rls_auto_enable()`, Supabase's own event-trigger
         function behind "Enable RLS on new tables automatically", which
         `anon` and `authenticated` could execute. Fix, by hand in the SQL
         Editor: `revoke execute on function public.rls_auto_enable() from
         public, anon, authenticated;` (the event trigger keeps working;
-        check by creating a throwaway table and seeing RLS is on);
+        check by creating a throwaway table and seeing RLS is on). **Still
+        to do**, then rerun the Advisor; tick this item after that;
       - "Leaked password protection disabled": usually a Pro-plan feature
         ([UNVERIFIED]); affects only future email/password users, not the
         Google-only admin. Turn it on if the plan allows.
@@ -153,9 +154,15 @@ Done outside the repo. No keys, IDs or account names are recorded here.
       it showed is kept by the owner for `SUPER_ADMIN_USER_ID` (step 13).
       Delete the filled-in query from the SQL Editor's history (it holds the
       admin email).
-- [ ] Step 12, once a sign-in page runs locally: test that a second, new
-      Google account (added as a Google test user) is refused while sign-ups
-      are off (D18, [UNVERIFIED]).
+- [x] Sign-up test (D18), 2026-12-13: a second Google account trying to
+      sign in was sent back with `error=access_denied` (to the default Site
+      URL, `localhost:3000`, as expected until step 13). Confirm it was
+      Supabase refusing the sign-up, not Google blocking a non-test user:
+      the URL's `error_description` says sign-ups are not allowed, and
+      `select count(*) from auth.users;` is still 1. If Google blocked it,
+      repeat with the account added as a Google test user.
+- [x] Google provider in Supabase: Callback URL, OAuth Client ID and Client
+      Secret filled in (secret only in Supabase).
 
 **GitHub and Netlify**
 - [x] Repo Settings → Actions → Workflow permissions: read-only, and "Allow
