@@ -29,3 +29,23 @@ for (const page of pages) {
     assert.doesNotMatch(html, /\sstyle\s*=/i, "inline style= attribute");
   });
 }
+
+// D30: no service or web workers. A service worker registered by an
+// approved script could otherwise serve its own /agents/ page (D29).
+// child-src 'none' covers browsers that don't support worker-src yet.
+test("every netlify.toml CSP blocks workers (worker-src and child-src 'none')", () => {
+  const toml = readFileSync("netlify.toml", "utf8");
+  // Every CSP header line, whatever its quoting, so a second [[headers]] block can't slip past.
+  const lines = toml.match(/^\s*Content-Security-Policy\s*=.*$/gim) ?? [];
+  const csps = [...toml.matchAll(/^\s*Content-Security-Policy\s*=\s*"([^"]*)"/gim)].map((m) => m[1]);
+  assert.ok(csps.length > 0, "no Content-Security-Policy header in netlify.toml");
+  assert.equal(csps.length, lines.length, "a CSP header the test can't parse");
+  for (const csp of csps) {
+    // Browsers match directive names case-insensitively and use the first occurrence.
+    const directives = csp.split(";").map((d) => d.trim().split(/\s+/)).filter(([n]) => n);
+    for (const name of ["worker-src", "child-src"]) {
+      const found = directives.find(([n]) => n.toLowerCase() === name);
+      assert.deepEqual(found, [name, "'none'"], `${name} in: ${csp}`);
+    }
+  }
+});
