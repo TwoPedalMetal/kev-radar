@@ -100,10 +100,11 @@ added with BOD 26-04 (§4). All 136 entries with `Yes` were added on or after
   "Google Chrome": Chrome entries are `Google` / `Chromium V8` (41),
   `Chromium` (7), `Chromium Mojo`, `Chrome`, `Chrome Blink` and others. A
   picker should work at vendor level, with optional product filtering and a
-  small alias table ("Chrome" → Google products containing "Chrom").
+  small alias table ("Chrome" → Google products containing "Chrom", plus the
+  exact names `Dawn` and `Skia`, D31; not Brotli, Pixel or Microsoft Edge).
 - **Due dates are almost all in the past.** On 2026-12-13 only 9 of 1,826
   entries have `dueDate` today or later (1 of 395 Microsoft entries). Ranking
-  "by due date" shows a list that is nearly all overdue. See decision D28 in
+  "by due date" shows a list that is nearly all past the federal due date. See decision D28 in
   [decision-log.md](decision-log.md).
 - Gap between `dateAdded` and `dueDate`: for entries added before 2026-06-10
   it is mostly 21 days (1,025), 14 (254) or about 6 months (238). For the 209
@@ -187,8 +188,22 @@ with NVD as a second link.
 - Validate before use: `cveID` against the schema pattern; `dueDate` and
   `dateAdded` as `YYYY-MM-DD`; treat a missing optional field as absent. Drop
   (and count) entries that fail, rather than failing the whole page.
-- Links from `notes` (if shown at all): allow only `https:` URLs, render as
-  text plus a link built with `URL()`, `rel="noopener noreferrer"`.
+- Links from `notes` (if shown at all): `safeNoteLinks` returns
+  `{ url, host, label }` (D31). Only `https:` URLs built with `URL()`; no
+  credentials, IP literals or single-label hosts (localhost); at most 20 links
+  from the first 8 KiB / 64 parts. UI contract: always show `host` as visible
+  text next to the label (e.g. "BOD 26-04 (www.cisa.gov)"); put the label in its
+  own element with `dir="auto"` and CSS `unicode-bidi: isolate`; `textContent`
+  only; set `href` only from `url`; add `rel="noopener noreferrer"`. A part may
+  be `Label: https://...` (CISA labels the BOD 26-04 and Forensics Triage
+  links); labels that look like a URL, scheme or domain are dropped to null.
+  `safeLinks` now accepts those parts too (a behaviour change for
+  `parseTier2`: only the URL is kept, still https-only).
+- Wording (D31): the due date reads "CISA federal due date: DATE (for federal
+  agencies)" with no countdown; `DUE_DATE_EXPLANATION` and `PRIORITISE_TEXT`
+  explain it. `requiredAction` is CISA's text; entries citing BOD 22-01 get
+  `BOD_22_01_CAVEAT`. Ransomware "Unknown" reads "CISA has not confirmed
+  ransomware use. That doesn't rule it out." (quiet text, not a badge).
 - CSP: add `https://raw.githubusercontent.com` to `connect-src` only.
 - Keep the picked vendors in `localStorage` only; nothing about the user's
   stack leaves the browser. Say so on the page (it is the business's attack

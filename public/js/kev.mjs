@@ -167,7 +167,7 @@ export async function fetchCatalog({ fetchImpl = globalThis.fetch, url = FEED_UR
 // ---------------------------------------------------------------- links
 
 // The CVE link is built from a validated id, never taken from the feed (P4).
-// cve.org is the default target (Q4 default); NVD goes in the details.
+// cve.org is the target and NVD goes in the details (D28).
 export function cveLink(cveID) {
   if (!CVE_RE.test(cveID)) throw new Error("bad cveID");
   return `https://www.cve.org/CVERecord?id=${cveID}`;
@@ -178,30 +178,75 @@ export function nvdLink(cveID) {
   return `https://nvd.nist.gov/vuln/detail/${cveID}`;
 }
 
-// Links from `notes` (separated by ";"): https only, normalised by URL(),
-// no credentials in the URL, duplicates removed.
-export function safeLinks(notes) {
+// Links from `notes` (parts separated by ";"). A part is either a bare URL or
+// `Label: https://...` (CISA labels the BOD 26-04 and Forensics Triage links
+// this way). https only, normalised by URL(), no credentials, no IP literals
+// or single-label hosts (localhost), duplicates removed, input bounded.
+// Returns [{ url, host, label }]; `label` is a short plain-text string or
+// null. UI contract (docs/01 § 6): show `host` as visible text next to the
+// label, render the label with textContent in its own dir="auto" element, and
+// set href only from `url`.
+const LABEL_MAX = 80;
+const NOTES_MAX = 8192, PARTS_MAX = 64, LINKS_MAX = 20;
+
+function cleanLabel(raw) {
+  // Drop control, format (zero-width, bidi) characters; collapse whitespace.
+  const t = raw.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, " ").replace(/\s+/g, " ").trim();
+  // A label that looks like a URL, a scheme or a domain could pose as a
+  // different destination, so it is dropped (the host is shown beside it).
+  if (!t || t.includes("://") || /^[a-z][a-z0-9+.-]*:\S/i.test(t) ||
+    /[\p{L}\p{N}-]+\.[\p{L}\p{N}-]{2,}/u.test(t)) return null;
+  const chars = Array.from(t);
+  return chars.length > LABEL_MAX ? `${chars.slice(0, LABEL_MAX - 1).join("").trimEnd()}\u2026` : t;
+}
+
+export function safeNoteLinks(notes) {
   if (typeof notes !== "string") return [];
-  const out = [];
-  for (const part of notes.split(";")) {
+  const out = new Map(); // href -> { url, host, label }
+  for (const raw of notes.slice(0, NOTES_MAX).split(";", PARTS_MAX)) {
+    const part = raw.trim();
+    let label = null;
+    let urlText = part;
+    if (!/^https:\/\//i.test(part)) {
+      const at = part.search(/: https:\/\//i);
+      if (at > 0) {
+        label = cleanLabel(part.slice(0, at));
+        urlText = part.slice(at + 2);
+      }
+    }
     try {
-      const u = new URL(part.trim());
+      const u = new URL(urlText);
       if (u.protocol !== "https:" || u.username || u.password) continue;
-      if (!out.includes(u.href)) out.push(u.href);
+      const h = u.hostname;
+      if (!h.includes(".") || /^[\d.]+$/.test(h) || h.startsWith("[")) continue;
+      const seen = out.get(u.href);
+      if (seen) { if (!seen.label && label) seen.label = label; continue; }
+      if (out.size >= LINKS_MAX) break;
+      out.set(u.href, { url: u.href, host: h, label });
     } catch { /* not a URL: skip */ }
   }
-  return out;
+  return [...out.values()];
+}
+
+// URLs only (same parts, caps and host rules as safeNoteLinks).
+export function safeLinks(notes) {
+  return safeNoteLinks(notes).map((l) => l.url);
 }
 
 // ---------------------------------------------------------------- picking
 
-// Aliases: names people use that don't match vendorProject/product (P2, Q6).
+// Aliases: names people use that don't match vendorProject/product (D28).
 // Each alias covers a vendor's products whose name contains one of the
-// listed substrings. Keep the table small and tested.
+// `productIncludes` substrings, or equals one of the exact `products` names
+// (D31: Dawn and Skia are Chrome's rendering components but have no "Chrom"
+// in their name). Brotli and Pixel stay out; so does Microsoft Edge (another
+// vendor; the question text only asks whether the user runs it). Keep the
+// table small and tested: test/kev.test.mjs runs it over the live product list.
 export const ALIASES = Object.freeze({
   "Google Chrome": Object.freeze({
     vendor: "Google",
     productIncludes: Object.freeze(["Chrom"]),
+    products: Object.freeze(["Dawn", "Skia"]),
     question: "Do you use Google Chrome or another Chromium-based browser (for example Microsoft Edge, Brave or Opera)?",
   }),
 });
@@ -230,7 +275,8 @@ export function matchesPick(entry, pick) {
   const alias = Object.hasOwn(ALIASES, pick) ? ALIASES[pick] : null;
   if (alias) {
     return entry.vendorProject === alias.vendor &&
-      alias.productIncludes.some((s) => entry.product.includes(s));
+      (alias.productIncludes.some((s) => entry.product.includes(s)) ||
+        alias.products.includes(entry.product));
   }
   return entry.vendorProject === pick;
 }
@@ -258,7 +304,7 @@ export function filterEntries(entries, filters = {}, today = localToday()) {
     (!productSet || productSet.has(e.product)));
 }
 
-// Default order (Q3 default): newest added first, then CVE id for a stable order.
+// Default order (D28): newest added first, then CVE id for a stable order.
 export function newestFirst(a, b) {
   return b.dateAdded.localeCompare(a.dateAdded) || a.cveID.localeCompare(b.cveID);
 }
@@ -278,28 +324,73 @@ export function sortEntries(entries, sort = "newest") {
 
 // ---------------------------------------------------------------- wording
 
+// What the due date is. Shown near the date (an info line or the How it works
+// page). Never "overdue" and never the business's own deadline (D31).
+export const DUE_DATE_EXPLANATION =
+  "CISA sets a federal due date for each entry under Binding Operational Directive (BOD) 26-04. " +
+  "It applies to US federal civilian agencies, not to private businesses, so it isn't a deadline for you. " +
+  "Every entry is already being exploited, so fix what applies to you as soon as you can.";
+
+// CISA's own advice to everyone (docs/01 § 4).
+export const PRIORITISE_TEXT =
+  "CISA recommends that every organisation, not only federal agencies, make fixing the vulnerabilities in the " +
+  "Known Exploited Vulnerabilities (KEV) catalog a priority. It isn't the only list that matters, so keep up " +
+  "with your vendors' security advisories too.";
+
 // The due date is a CISA federal due date under BOD 26-04, not the
-// business's own deadline. Never "overdue" (kev-catalog skill).
+// business's own deadline. Never "overdue" (kev-catalog skill), and no
+// countdown (D31): a countdown reads like the business's own deadline.
+// "today" is the visitor's local date, so for visitors far from US time zones
+// an entry can show as due today or past one day earlier or later than it is
+// in the US. The date itself is always shown, so this is a one-day edge only.
 export function dueDateText(entry, today = localToday()) {
   const d = daysBetween(today, entry.dueDate);
-  if (d < 0) return { past: true, text: `Past the CISA federal due date (${entry.dueDate})` };
-  if (d === 0) return { past: false, text: `CISA federal due date: today (${entry.dueDate})` };
-  return { past: false, text: `CISA federal due date: ${entry.dueDate} (in ${d} day${d === 1 ? "" : "s"})` };
+  if (d < 0) return { past: true, text: `Past the CISA federal due date: ${entry.dueDate} (for federal agencies)` };
+  if (d === 0) return { past: false, text: `CISA federal due date: today, ${entry.dueDate} (for federal agencies)` };
+  return { past: false, text: `CISA federal due date: ${entry.dueDate} (for federal agencies)` };
 }
 
-// Only a CISA confirmation is shown; "Unknown" is never shown as "no".
+// "Unknown" means CISA has not confirmed ransomware use. It is never "no".
+// Render it as quiet text, not a badge: only the Known case earns a badge.
+export const RANSOMWARE_UNKNOWN_TEXT =
+  "CISA has not confirmed ransomware use. That doesn't rule it out.";
+
 export function ransomwareText(entry) {
   return entry.knownRansomwareCampaignUse === "Known"
-    ? "Used in ransomware campaigns (CISA confirmed)" : null;
+    ? "Used in ransomware campaigns (CISA confirmed)" : RANSOMWARE_UNKNOWN_TEXT;
 }
 
 export function forensicTriageText(entry) {
   return entry.forensicTriage === "Yes"
-    ? "CISA requires federal agencies to check for compromise" : null;
+    ? "CISA requires federal agencies to check for signs of compromise" : null;
+}
+
+// Small-business next step for forensicTriage Yes. Not a claim that anyone
+// was attacked.
+export const FORENSIC_TRIAGE_HINT =
+  "If you run this product, update it. Updating doesn't remove an attacker who may already be in, so also " +
+  "check for signs it has been abused. The vendor's advisory may list specific signs; common ones are admin " +
+  "accounts or settings changes nobody made, and unusual outbound connections. This doesn't mean you've been " +
+  "attacked. If you're unsure, ask your IT provider, the vendor or a security professional.";
+
+export function forensicTriageHint(entry) {
+  return entry.forensicTriage === "Yes" ? FORENSIC_TRIAGE_HINT : null;
 }
 
 export const MAY_AFFECT_TEXT =
-  "May affect you if you run this product. Check the vendor advisory for affected versions.";
+  "May affect you if you run this product. Check the vendor advisory for affected versions and settings.";
+
+// requiredAction stays CISA's own text. Older entries still cite BOD 22-01,
+// which CISA replaced with BOD 26-04 on 2026-06-10. Shown under one entry.
+export const BOD_22_01_CAVEAT =
+  "This action text mentions an older CISA directive, BOD 22-01. CISA replaced it with BOD 26-04 on 2026-06-10. " +
+  "The action itself is CISA's wording, unchanged.";
+
+// The caveat to show under requiredAction, or null when it isn't needed.
+export function requiredActionNote(entry) {
+  return typeof entry?.requiredAction === "string" && /\b22-01\b/.test(entry.requiredAction)
+    ? BOD_22_01_CAVEAT : null;
+}
 
 // Entries added after the user's last review (docs/08 § 4).
 export function newSince(entries, lastReviewed) {

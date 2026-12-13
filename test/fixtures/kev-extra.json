@@ -1,0 +1,75 @@
+{
+ "title": "Extra KEV Radar test entries, merged after kev-sample.json by test/kev.test.mjs. ALL SYNTHETIC (CVE-2099-*): none of these are real CISA entries. They exist because the live feed (2026.12.11) has no Chromium entry with ransomware Known, and to cover Dawn, Edge and labelled notes.",
+ "vulnerabilities": [
+  {
+   "cveID": "CVE-2099-0101",
+   "vendorProject": "Google",
+   "product": "Chromium",
+   "vulnerabilityName": "SYNTHETIC: Chromium entry with ransomware Known (none exists live)",
+   "dateAdded": "2026-11-20",
+   "shortDescription": "Synthetic test entry. Not a real vulnerability.",
+   "requiredAction": "Apply mitigations per vendor instructions.",
+   "dueDate": "2026-12-04",
+   "knownRansomwareCampaignUse": "Known",
+   "forensicTriage": "No",
+   "notes": "https://nvd.nist.gov/vuln/detail/CVE-2099-0101",
+   "cwes": []
+  },
+  {
+   "cveID": "CVE-2099-0102",
+   "vendorProject": "Google",
+   "product": "Dawn",
+   "vulnerabilityName": "SYNTHETIC: Dawn entry (a Chrome rendering component with no \"Chrom\" in its name)",
+   "dateAdded": "2026-11-21",
+   "shortDescription": "Synthetic test entry. Not a real vulnerability.",
+   "requiredAction": "Apply mitigations per vendor instructions.",
+   "dueDate": "2026-12-05",
+   "knownRansomwareCampaignUse": "Unknown",
+   "forensicTriage": "No",
+   "notes": "https://nvd.nist.gov/vuln/detail/CVE-2099-0102",
+   "cwes": ["CWE-416"]
+  },
+  {
+   "cveID": "CVE-2099-0103",
+   "vendorProject": "Microsoft",
+   "product": "Edge (Chromium-based)",
+   "vulnerabilityName": "SYNTHETIC: Microsoft entry whose product contains \"Chrom\" (not a live product name; must NOT match the Google Chrome alias, which is vendor-scoped)",
+   "dateAdded": "2026-11-22",
+   "shortDescription": "Synthetic test entry. Not a real vulnerability.",
+   "requiredAction": "Apply mitigations per vendor instructions.",
+   "dueDate": "2026-12-06",
+   "knownRansomwareCampaignUse": "Unknown",
+   "forensicTriage": "No",
+   "notes": "https://nvd.nist.gov/vuln/detail/CVE-2099-0103",
+   "cwes": []
+  },
+  {
+   "cveID": "CVE-2099-0105",
+   "vendorProject": "Microsoft",
+   "product": "Edge and Internet Explorer",
+   "vulnerabilityName": "SYNTHETIC: entry with the real live product name \"Edge and Internet Explorer\" (must NOT match the Google Chrome alias)",
+   "dateAdded": "2026-11-24",
+   "shortDescription": "Synthetic test entry. Not a real vulnerability.",
+   "requiredAction": "Apply mitigations per vendor instructions.",
+   "dueDate": "2026-12-08",
+   "knownRansomwareCampaignUse": "Unknown",
+   "forensicTriage": "No",
+   "notes": "https://nvd.nist.gov/vuln/detail/CVE-2099-0105",
+   "cwes": []
+  },
+  {
+   "cveID": "CVE-2099-0104",
+   "vendorProject": "Example",
+   "product": "Labelled Notes",
+   "vulnerabilityName": "SYNTHETIC: notes with labelled, bare and unsafe links",
+   "dateAdded": "2026-11-23",
+   "shortDescription": "Synthetic test entry. Not a real vulnerability.",
+   "requiredAction": "Apply mitigations in accordance with vendor instructions. Follow applicable BOD 22-01 guidance for cloud services.",
+   "dueDate": "2026-12-07",
+   "knownRansomwareCampaignUse": "Unknown",
+   "forensicTriage": "No",
+   "notes": "https://example.com/vendor-advisory ; BOD 26-04: https://www.cisa.gov/news-events/directives/bod-26-04-prioritizing-security-updates-based-risk ; Forensics Triage Requirements: https://www.cisa.gov/news-events/directives/bod-26-04-implementation-guidance-prioritizing-security-updates-based-risk ; Bad: javascript:alert(1) ; https://nvd.nist.gov/vuln/detail/CVE-2099-0104",
+   "cwes": []
+  }
+ ]
+}
