@@ -14,8 +14,8 @@ separate backend engineer is not added yet (D14).
 > [06-architecture-and-agent-console.md](06-architecture-and-agent-console.md).
 
 These agents will live in `.claude/agents/` (step 7) and their shared skills
-in `.claude/skills/`. Names, models and personalities are set in step 9
-(`docs/agent-brains.md`); the models below are the starting proposal. The
+in `.claude/skills/`. Names, models and personalities are in
+[agent-brains.md](agent-brains.md) (step 9); the models below match it. The
 Agents page in the deployed app lists these same agents.
 
 ## 1. The team at a glance
@@ -29,8 +29,8 @@ Agents page in the deployed app lists these same agents.
 | 5 | `responsive-web-engineer` | sonnet | Makes every page work from a small phone to desktop: layout, touch targets, loading the 1.9 MB feed quickly; no PWA features. |
 | 6 | `security-engineer` | opus | Threat-models and reviews anything touching secrets, auth, GitHub, CSP, the path lists or prompt injection; can block a change. |
 | 7 | `agent-console-engineer` | opus | Builds the Agents page: agent list, streamed chat, background jobs, proposals and diffs, Approve → atomic GitHub commit. |
-| 8 | `ui-designer-apple-liquid-glass` (**Sable**) | sonnet | Owns the look: tokens, colour, type, glass materials, badges, while keeping contrast and legibility. |
-| 9 | `ux-designer-apple-hig` (**Wren**) | sonnet | Owns the flows: vendor picking, reading results, explaining due dates, error states, the review-and-approve experience. |
+| 8 | `ui-designer-apple-liquid-glass` (**Aloy**) | sonnet | Owns the look: tokens, colour, type, glass materials, badges, while keeping contrast and legibility. |
+| 9 | `ux-designer-apple-hig` (**Zelda**) | sonnet | Owns the flows: vendor picking, reading results, explaining due dates, error states, the review-and-approve experience. |
 | 10 | `qa-engineer` | sonnet | Owns tests and the quality gate: Node tests, Playwright with mocks at three viewports, axe scans, function tests with fakes. |
 | 11 | `netlify-engineer` | sonnet | Owns `netlify.toml`, headers/CSP, functions config and limits, Blobs, env vars, deploy settings and the credit budget. |
 | 12 | `vulnerability-analyst` | opus | Reads a KEV entry's advisories and CVE record to work out exposure preconditions (affected versions, features or settings that must be on, network reach, authentication, user interaction) and the quick checks a small business can do. |
@@ -41,7 +41,7 @@ Agents page in the deployed app lists these same agents.
 
 | Considered | Covered by | Why not separate |
 |---|---|---|
-| Accessibility specialist | QA (axe gate) + Wren + Sable | WCAG 2.2 AA is a shared skill; QA enforces it |
+| Accessibility specialist | QA (axe gate) + Zelda + Aloy | WCAG 2.2 AA is a shared skill; QA enforces it |
 | Content / technical writer | kev-data-integrator (How it works wording) + each agent for its own docs | The How it works and Resources pages are small |
 | Product manager | You + orchestrator | Product decisions stay with you |
 
@@ -82,12 +82,12 @@ through it.
    `claude-code-agent-authoring`, `github-workflow`, `agent-console-security`,
    `secure-by-design`, `netlify-functions-blobs`, `web-platform-vanilla`,
    `accessibility-wcag22`, `testing-node-playwright`
-8. **`ui-designer-apple-liquid-glass` (Sable)**: visual system as CSS custom
+8. **`ui-designer-apple-liquid-glass` (Aloy)**: visual system as CSS custom
    properties and components.
    Skills: `kev-radar-context`, `change-proposal-protocol`,
    `liquid-glass-visual-design`, `apple-hig`, `accessibility-wcag22`,
    `responsive-layout`, `web-platform-vanilla`
-9. **`ux-designer-apple-hig` (Wren)**: flows, information architecture,
+9. **`ux-designer-apple-hig` (Zelda)**: flows, information architecture,
    wording of states.
    Skills: `kev-radar-context`, `change-proposal-protocol`, `apple-hig`,
    `accessibility-wcag22`, `kev-catalog`, `responsive-layout`,
@@ -123,19 +123,19 @@ Source material is the research in `docs/` (doc numbers in brackets).
 | `team-protocol` | Hand-off format, who reviews what (§ 4), definition of done, when to ask you | orchestrator, agent-builder |
 | `claude-code-agent-authoring` | `.claude/agents` front matter, skill format, knowledge-folder layout, prompt style | orchestrator, agent-builder, agent-console-engineer |
 | `claude-api` | Models and aliases, effort, tool use (`auto` + `strict`), structured outputs, streaming, stop reasons, refusals, errors, spend (doc 03) | agent-builder, architect, security, agent-console |
-| `kev-catalog` | Feed URL and headers, schema, validation rules, vendor aliases, edge cases, BOD 26-04 wording for small businesses (doc 01) | architect, kev-data, Wren, QA |
-| `web-platform-vanilla` | HTML/CSS/ES module conventions, no framework, `fetch` + `AbortController`, `textContent` only, no inline scripts/styles | architect, kev-data, responsive-web, agent-console, Sable |
-| `responsive-layout` | Breakpoints, table-to-card pattern, touch targets, no horizontal scroll, loading states, feed parse performance (doc 07 § 5) | responsive-web, Sable, Wren, QA |
+| `kev-catalog` | Feed URL and headers, schema, validation rules, vendor aliases, edge cases, BOD 26-04 wording for small businesses (doc 01) | architect, kev-data, Zelda, QA |
+| `web-platform-vanilla` | HTML/CSS/ES module conventions, no framework, `fetch` + `AbortController`, `textContent` only, no inline scripts/styles | architect, kev-data, responsive-web, agent-console, Aloy |
+| `responsive-layout` | Breakpoints, table-to-card pattern, touch targets, no horizontal scroll, loading states, feed parse performance (doc 07 § 5) | responsive-web, Aloy, Zelda, QA |
 | `netlify-config-deploy` | `netlify.toml`, headers and CSP, `ignore` rule, deploy contexts, previews off, credits (doc 02) | netlify, architect, security |
 | `netlify-functions-blobs` | v2 functions, 25 s deadline, streaming, background jobs, Blobs with strong consistency, rate-limit rules, `included_files` (doc 02) | netlify, agent-console, architect, security, supabase-auth |
 | `github-workflow` | Fine-grained PAT scope, Git Database API atomic commit, Approve checks, branch/PR rules (doc 04) | agent-console, security, netlify, orchestrator |
 | `secure-by-design` | Secrets only in env vars, fail closed, least privilege, input validation, logging without secrets, anonymity of the served site | security, agent-console, architect, netlify, supabase-auth |
 | `agent-console-security` | Path allow/deny lists, approve and usage caps, production-context check, prompt-injection handling, untrusted-data wrapping | security, agent-console, QA, supabase-auth |
-| `apple-hig` | Human Interface Guidelines points that apply on the web: layout, navigation, feedback, touch targets | Wren, Sable, responsive-web |
-| `liquid-glass-visual-design` | Glass materials with `backdrop-filter`, fallbacks for reduced transparency/motion, contrast rules, system fonts | Sable, Wren |
-| `accessibility-wcag22` | WCAG 2.2 AA checklist for this app: contrast, target size, focus, colour-not-alone badges, live regions (doc 07 § 4) | Wren, Sable, QA, responsive-web, agent-console |
+| `apple-hig` | Human Interface Guidelines points that apply on the web: layout, navigation, feedback, touch targets | Zelda, Aloy, responsive-web |
+| `liquid-glass-visual-design` | Glass materials with `backdrop-filter`, fallbacks for reduced transparency/motion, contrast rules, system fonts | Aloy, Zelda |
+| `accessibility-wcag22` | WCAG 2.2 AA checklist for this app: contrast, target size, focus, colour-not-alone badges, live regions (doc 07 § 4) | Zelda, Aloy, QA, responsive-web, agent-console |
 | `testing-node-playwright` | `node --test` with mocks and fake timers, Playwright route mocks and fixtures, axe scans, function fakes; nothing runs in the Netlify build (doc 07) | QA, kev-data, responsive-web, agent-console |
-| `vulnerability-exposure-analysis` | How to read a CVE/NVD record, CVSS vector and vendor advisory for exploitation preconditions; output format; confidence levels; wording rules | vulnerability-analyst, kev-data, security, Wren |
+| `vulnerability-exposure-analysis` | How to read a CVE/NVD record, CVSS vector and vendor advisory for exploitation preconditions; output format; confidence levels; wording rules | vulnerability-analyst, kev-data, security, Zelda |
 | `supabase-auth` | **Step 11:** keys, sign-in flows, `profiles` + RLS, `getClaims` + role check (doc 05) | supabase-auth, security, agent-console |
 
 That is 18 skills now and 19 after step 11 (Beach Day had 25). The KEV
@@ -145,10 +145,10 @@ work needs no separate scoring, PWA or install-behaviour skills.
 
 Columns: **Orc** orchestrator · **Meta** agent-builder · **Arch** architect ·
 **KEV** kev-data-integrator · **RW** responsive-web · **Sec** security ·
-**AC** agent-console · **Sable** UI · **Wren** UX · **QA** · **Net** netlify ·
+**AC** agent-console · **Aloy** UI · **Zelda** UX · **QA** · **Net** netlify ·
 **VA** vulnerability-analyst · **Auth** supabase-auth (step 11)
 
-| Skill | Orc | Meta | Arch | KEV | RW | Sec | AC | Sable | Wren | QA | Net | VA | Auth |
+| Skill | Orc | Meta | Arch | KEV | RW | Sec | AC | Aloy | Zelda | QA | Net | VA | Auth |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | kev-radar-context | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
 | change-proposal-protocol | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
@@ -174,7 +174,7 @@ Columns: **Orc** orchestrator · **Meta** agent-builder · **Arch** architect ·
 
 1. **You → orchestrator**: a goal ("add a 'ransomware only' filter").
 2. **Orchestrator** splits it and launches ready experts in parallel, e.g.
-   Wren (flow) and kev-data-integrator (data) together → Sable (visuals) →
+   Zelda (flow) and kev-data-integrator (data) together → Aloy (visuals) →
    responsive-web → QA → security (if secrets, functions, headers or paths
    are touched) → netlify (config).
 3. Code changes follow `change-proposal-protocol`. In Claude Code sessions
@@ -190,9 +190,9 @@ Columns: **Orc** orchestrator · **Meta** agent-builder · **Arch** architect ·
 | `netlify/**`, `netlify.toml`, headers/CSP, env vars | security-engineer + netlify-engineer |
 | Agent Console auth, path lists, caps, GitHub code | security-engineer (can block) |
 | Supabase sign-in, the role check, `profiles`/RLS SQL, redirect URLs | supabase-auth-engineer + security-engineer (can block) |
-| KEV parsing, aliases, due-date or ransomware wording | kev-data-integrator + Wren |
+| KEV parsing, aliases, due-date or ransomware wording | kev-data-integrator + Zelda |
 | Exposure notes or any wording about who is affected | vulnerability-analyst + security-engineer |
-| Visual tokens and components | Sable + QA accessibility scan |
+| Visual tokens and components | Aloy + QA accessibility scan |
 | Layout breakpoints | responsive-web-engineer + QA viewport tests |
 | `.claude/agents/**`, `.claude/skills/**`, `knowledge/**` | agent-builder + orchestrator (and never via the live Agents page) |
 | Anything merging to `main` | QA green; you merge |

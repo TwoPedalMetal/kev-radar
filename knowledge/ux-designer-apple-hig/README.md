@@ -1,4 +1,4 @@
-# Knowledge: ux-designer-apple-hig
+# Knowledge: ux-designer-apple-hig (Zelda)
 
 1. `docs/hig-writing.md`: Apple's writing guidance, applied to KEV Radar's voice.
 2. `docs/wcag22-new-criteria.md`: WCAG 2.2 criteria that change flows.

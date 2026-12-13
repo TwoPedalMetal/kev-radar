@@ -134,3 +134,27 @@ test("no knowledge folder without an agent", () => {
     assert.ok(agentFiles.includes(`${dir}.md`), `knowledge/${dir} has no agent`);
   }
 });
+
+// Step 9: every agent has a name and personality, and docs/agent-brains.md
+// matches the agent files (name and model).
+const brains = fs.readFileSync(path.join(ROOT, "docs", "agent-brains.md"), "utf8");
+
+for (const file of agentFiles) {
+  const name = file.replace(/\.md$/, "");
+  test(`agent ${name} has a name, a personality and a matching brains row`, () => {
+    const { data, body } = frontMatter(path.join(AGENTS, file));
+    const first = body.match(/You are ([A-Z][a-z]+), /);
+    assert.ok(first, "body starts with 'You are <Name>, ...'");
+    assert.match(body, /## Personality\n\n\S/, "Personality section");
+    const row = brains.split("\n").find((l) => l.startsWith(`| \`${name}\` |`));
+    assert.ok(row, `${name} row in docs/agent-brains.md`);
+    const cells = row.split("|").map((c) => c.trim());
+    assert.ok(cells[2].startsWith(`${first[1]} `), `brains name ${cells[2]} matches ${first[1]}`);
+    assert.equal(cells[3], data.model, "brains model matches the agent file");
+  });
+}
+
+test("agent names are unique", () => {
+  const names = agentFiles.map((f) => frontMatter(path.join(AGENTS, f)).body.match(/You are ([A-Z][a-z]+), /)?.[1]);
+  assert.equal(new Set(names).size, names.length);
+});

@@ -11,8 +11,11 @@ test("every real agent maps to a current model id", async () => {
   for (const a of agents) {
     assert.match(a.model, /^claude-(opus|sonnet|haiku)-5-5$/, a.name);
     assert.ok(a.systemPrompt.length > 200, a.name);
+    assert.ok(a.firstName && a.personality, `${a.name} has a name and personality`);
   }
-  assert.equal(agents.find((a) => a.name === "vulnerability-analyst").model, "claude-opus-5-5");
+  const va = agents.find((a) => a.name === "vulnerability-analyst");
+  assert.equal(va.model, "claude-opus-5-5");
+  assert.equal(va.firstName, "Samus");
 });
 
 test("unknown models are refused", () => {

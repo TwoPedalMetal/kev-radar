@@ -32,6 +32,7 @@ a How it works page and a Resources page.
 | 07 | Testing, accessibility (WCAG 2.2 AA) and responsive layout | [07-testing-accessibility.md](07-testing-accessibility.md) |
 | 08 | Exposure checklist and saved vendor lists (feature design) | [08-exposure-checklist.md](08-exposure-checklist.md) |
 | — | Expert roster and shared skills (assignment step 6) | [expert-roster.md](expert-roster.md) |
+| — | Agent names, models and personalities (assignment step 9) | [agent-brains.md](agent-brains.md) |
 | — | Sources with URLs and dates | [sources.md](sources.md) |
 | — | Decisions: decided, proposed, open | [decision-log.md](decision-log.md) |
 
@@ -80,5 +81,9 @@ a How it works page and a Resources page.
 Step 8 is done: every agent has `knowledge/<agent>/` (README, `docs/` with
 source and retrieval date, `examples/` that were run) and a "Before you
 answer" section telling it to read that folder first. `test/team.test.mjs`
-checks both. Next: assignment step 9 (`docs/agent-brains.md`: names, models
-and personalities). Step 10 needs a new Claude Code session so the agents load.
+checks both.
+
+Step 9 is done: [agent-brains.md](agent-brains.md) gives every agent a first
+name, a model and a personality, and maps models to API ids. Next: step 10
+(talk to the agents about the architecture), in a new Claude Code session so
+the updated agent files load.

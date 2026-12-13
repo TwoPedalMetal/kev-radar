@@ -1,4 +1,4 @@
-# Knowledge: ui-designer-apple-liquid-glass (Sable)
+# Knowledge: ui-designer-apple-liquid-glass (Aloy)
 
 1. `docs/hig-materials-liquid-glass.md`: where glass belongs (controls layer only), variants, fallbacks.
 2. `docs/hig-accessibility.md`: larger text, contrast, colour alone, hit areas, reduced motion and transparency.
