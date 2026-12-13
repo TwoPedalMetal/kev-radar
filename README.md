@@ -32,7 +32,13 @@ URL Configuration, use exact URLs only, no `*` or `**` (D39):
 - Redirect URL (production): `https://<your-site>.netlify.app/agents/callback/`
 - Redirect URL (only while developing, remove afterwards):
   `http://localhost:8888/agents/callback/`
-- Site URL (after step 13): the production callback URL above (P15).
+- Site URL (after step 13): the production callback URL above (P15;
+  **[UNVERIFIED]** that Supabase accepts a path here).
+
+The dashboard switches this setup depends on (Confirm email on, manual
+identity linking off, JWT expiry 900 s, refresh-token reuse detection on,
+sign-ups off until the admin work is done) are listed under "Setup done by
+hand" in `docs/assignment-steps.md` (D18, D33, D34).
 
 **Database:** paste the files in `supabase/migrations/` into the Supabase SQL
 Editor one at a time, in file-name order. They are applied by hand: the

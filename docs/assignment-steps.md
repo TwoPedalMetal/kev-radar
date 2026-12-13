@@ -138,6 +138,11 @@ Done outside the repo. No keys, IDs or account names are recorded here.
       Also check `private` is **not** under API → Exposed schemas, and
       `select has_table_privilege('authenticated','public.profiles','MAINTAIN');`
       returns false.
+- [ ] Check "Allow anonymous sign-ins" is **off**, and Data API → Exposed
+      schemas lists only `public` (and `graphql_public`). If
+      `create trigger ... on auth.users` is refused, stop and report it.
+      After promoting, delete the filled-in query from the SQL Editor's
+      saved snippets/history (it holds the admin email).
 - [ ] Run the Security Advisor; expect no RLS, policy, security-definer or
       `search_path` findings.
 - [ ] Promote the admin: `supabase/manual/promote-super-admin.sql` (fill in

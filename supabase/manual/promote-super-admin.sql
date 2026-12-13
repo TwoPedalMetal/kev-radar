@@ -28,6 +28,11 @@
 -- Rollback (demote; the Agents page then refuses everyone with 403):
 --   update public.profiles set role = 'user' where role = 'super_admin';
 --   and remove or change SUPER_ADMIN_USER_ID in Netlify (needs a new deploy).
+--   Demoting does not end live sessions: also sign the user out of all
+--   sessions in the dashboard (Authentication -> Users). Then check the admin
+--   has no password (D34; it should return true):
+--   select coalesce(encrypted_password, '') = '' from auth.users
+--     where id = '<ADMIN_USER_ID>';
 
 do $$
 declare

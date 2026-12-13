@@ -43,8 +43,18 @@ message per status; never echo the token or say which check failed.
    Network error, timeout or 5xx from Supabase → **503** (never "allowed").
    Give the call its own deadline inside the 25 s budget (D5).
 6. Read `profiles.role` for `user.id` with a client that sends the caller's
-   token (`global.headers.Authorization`). No row or role ≠ `super_admin`
-   → **403**. Never use `user_metadata` or `app_metadata` for the role.
+   token (`global.headers.Authorization`), using
+   `.from('profiles').select('role').eq('id', user.id).maybeSingle()`:
+   `maybeSingle()` returns `data: null` for a missing row (→ 403), while
+   `.single()` would return an error (PGRST116, → 503). No row or role ≠
+   `super_admin` → **403**. Never use `user_metadata` or `app_metadata` for the role.
+   Read with `.from('profiles').select('role').eq('id', user.id).maybeSingle()`:
+   no row gives `data: null` → 403. Don't use `.single()`: with no row it
+   returns an error (PGRST116), which § 5a maps to 503.
+   Create the client that carries the caller's token inside the request
+   handler, never at module scope, and never cache it (warm instances are
+   reused). Every server-side `createClient` passes
+   `auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }`.
 7. **Agents-page functions only** (chat, jobs-start, job-status, approve,
    agent list; that is every function today), also, D34:
    - `user.id === SUPER_ADMIN_USER_ID`, else **403**;
@@ -106,6 +116,11 @@ Rules for the step-12 code (security and architecture review, step 11):
    `public/agents/` too (for example in the callback page), so it also passes
    the D29 subresource test. It affects normal users only; the admin is
    Google-only (D34).
+8. **Code exchange fails** (for example an email link opened in another
+   browser, where the PKCE verifier isn't stored): show a fixed message with
+   `textContent` ("Your email may be confirmed. Please sign in again on this
+   device." / "Request a new reset link."). Never retry with values from the
+   URL.
 
 This does not close same-origin session theft from other pages (D41,
 accepted risk); it only keeps the code-receiving page out of Approve's reach.
@@ -127,6 +142,13 @@ accepted risk); it only keeps the code-receiving page out of Approve's reach.
 The tested example implements all of this:
 `knowledge/supabase-auth-engineer/examples/auth-check.mjs`.
 
+## 5b. If an admin session may be stolen
+
+Run the demote SQL from `supabase/manual/promote-super-admin.sql` (takes
+effect on the next request, because the role is read every time) and sign
+the user out of all sessions in the dashboard. Don't rely on a ban: that
+`getUser` refuses a banned user at once is **[UNVERIFIED]**.
+
 ## 6. Tests for step 12
 
 Function tests with a fake Supabase client (no network), one per row of § 3:
@@ -134,5 +156,6 @@ non-production 503, each env var missing or malformed 503 (incl. an
 uppercase `SUPER_ADMIN_USER_ID`), no header / bad shape 401, `getUser` 4xx
 error 401, `getUser` status 0 / 5xx 503, role read error 503, role `user` 403, no profile row
 403, wrong id 403, Google + email identities 403, email-only 403,
-`identities` missing 403, happy path 200, and "no Blobs write before the
+`identities` missing 403, happy path 200, two requests in a row with
+different tokens each checked with their own token, and "no Blobs write before the
 guard passes".

@@ -2,6 +2,10 @@
 -- Run after 20261213000200_signup_trigger.sql. Safe to run again.
 -- Design: docs/08-exposure-checklist.md § 5. Decisions D15, D44 R6, D55.
 
+-- To change the schema later, add a new migration with `alter table`; never
+-- edit this file: `create table if not exists` skips an existing table, so
+-- an edit here would silently not reach the live database.
+
 -- Why this is sensitive: a vendor list plus "Yes / Not sure" answers maps a
 -- business's attack surface. So: owner-only RLS, no admin read policy,
 -- minimal fields (names and answer codes only), and saving is opt-in (D55).

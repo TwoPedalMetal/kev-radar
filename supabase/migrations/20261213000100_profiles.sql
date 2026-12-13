@@ -3,6 +3,10 @@
 -- Decisions: D16, D19, D34, D44 (docs/decision-log.md); design in
 -- docs/05-supabase-auth.md § 3-4 and docs/09-auth-check.md.
 
+-- To change the schema later, add a new migration with `alter table`; never
+-- edit this file: `create table if not exists` skips an existing table, so
+-- an edit here would silently not reach the live database.
+
 -- The role lives here (D44: profiles.role, no JWT hook). Functions read it on
 -- every request with the caller's own token (D19), so users must be able to
 -- read their own row and nothing else, and must never be able to change it.
