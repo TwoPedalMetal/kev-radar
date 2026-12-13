@@ -20,35 +20,35 @@ Paste one prompt at a time in the same chat, and wait for each answer.
 ## 1. Gordon (software architect)
 
 ```
-@agent-software-architect Gordon, before we build anything: draw a text diagram of the whole KEV Radar system (browser, CISA KEV feed, Supabase Auth with profiles and saved_stacks, Netlify Functions and Blobs, Claude API, GitHub, Netlify redeploy). List the folders and files we will create; note that public/js/kev.mjs already exists (D20). Then name the three biggest risks and how to reduce each. End with the decisions you need from me. Don't change any files.
+@agent-software-architect Read docs/, docs/decision-log.md and docs/expert-roster.md. Draw the KEV Radar architecture as a simple text diagram (browser, KEV feed on raw.githubusercontent.com, Supabase Auth and the saved_stacks table, Netlify Functions and Blobs, Claude API, GitHub, Netlify redeploy). List the folders and files you would create; public/js/kev.mjs (the KEV data layer) already exists. Name the three biggest risks and how you would reduce each one. End with the decisions you need from me. Don't change any files.
 ```
 
 ## 2. Lara (KEV data integrator)
 
 ```
-@agent-kev-data-integrator Lara, fetch the live CISA KEV feed. Show the URL, the response headers that matter, and three sample entries. Explain how vendor picking and aliases work in public/js/kev.mjs, and how we word due dates and ransomware use for a small business. If the live feed differs from our fixture or schema notes, say so. End with the decisions you need from me. Don't change any files.
+@agent-kev-data-integrator Fetch the live CISA KEV feed now. Show me the exact URL and headers, a short sample of real entries, how vendor picking and the Google Chrome alias work in public/js/kev.mjs, and how the results will word due dates and ransomware use for a small business. If you can't reach the feed, say so and use our test fixture instead. End with the decisions you need from me. Don't change any files.
 ```
 
-If the session can't reach the feed, Lara should say so and use
+If the session can't reach the feed, Lara uses
 `knowledge/kev-data-integrator/examples/fixtures/kev-sample.json`. Screenshot
 that too: it is an honest answer.
 
 ## 3. Snake (security engineer)
 
 ```
-@agent-security-engineer Snake, how do we stop strangers from changing the app or spending API credits, given that sign-ups open to everyone later (D16, D18)? Give the rules in order of importance, every environment variable and where it is set, and the things only I can do by hand. End with the decisions you need from me. Don't change any files.
+@agent-security-engineer The deployed app will let agents change our code from a chat page, and anyone will be able to sign up for an account. How do we stop strangers from changing the app or spending our API credits? Give me your rules in order of importance, what each environment variable is for and where it is set, and the things only I can do by hand. End with the decisions you need from me. Don't change any files.
 ```
 
 ## 4. Faith (responsive web engineer)
 
 ```
-@agent-responsive-web-engineer Faith, give me the checklist for KEV Radar on a small phone (320 px) and on a desktop, loading a 1.9 MB feed. What is the most common mistake, and how will we test for it? End with the decisions you need from me. Don't change any files.
+@agent-responsive-web-engineer What exactly makes KEV Radar work well on a small phone (320 px) and on a desktop, given a 1.9 MB feed? Give me the checklist, the one mistake people make most often, and how we will test for it. End with the decisions you need from me. Don't change any files.
 ```
 
-## 5. Samus (vulnerability analyst, optional)
+## 5. Samus (vulnerability analyst, optional: the checklist feature is ours, not the course's)
 
 ```
-@agent-vulnerability-analyst Samus, pick one real KEV entry with known ransomware use and write the exposure questions for it, with sources and a confidence level for each. Then tell me what you would need (web access, Q20) to cover a whole vendor. End with the decisions you need from me. Don't change any files.
+@agent-vulnerability-analyst Pick one current Microsoft or Cisco KEV entry with known ransomware use and show me how you would write its exposure questions for the checklist, with sources and a confidence level for each. Tell me what you would need (for example web access to vendor advisories, decision-log Q20) to do this for a whole vendor. End with the decisions you need from me. Don't change any files.
 ```
 
 ## After the interviews
