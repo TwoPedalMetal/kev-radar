@@ -151,15 +151,15 @@ user limits (messages/day, approves/day) have to be our own counters in Blobs.
 
 Numbers (D35), per IP:
 
-- Rule 1, chat and job start: **20 requests per 60 s**.
-- Rule 2, job status: **40 per 60 s** (covers polling every 2–3 s).
-- **Constraint:** Free allows 2 rules per project, and a rule lives in one
-  function's `config.rateLimit`. Whether one rule can cover several
-  functions is **[UNVERIFIED]**. If each function's rule counts as one,
-  the safe default is: **chat** and **job start** each get a 20/60 s rule
-  (they spend money), and **job status** gets none. It is protected by the
-  guard (no Blobs write before the role check), only reads one job, and
-  costs compute but no Claude spend. Approve relies on its D24 counters.
+- We stay on **Free**: 2 rules per project, and a rule lives in one
+  function's `config.rateLimit`. The two rules go to the functions that
+  spend Claude credits:
+  - Rule 1, **chat**: **20 requests per 60 s**.
+  - Rule 2, **job start**: **20 requests per 60 s**.
+- **Job status**, **Approve** and the **agent list** get no Netlify rule.
+  The guard protects them (no Blobs write before the role check). Job status
+  only reads one job and costs compute but no Claude spend; Approve relies
+  on its D24 counters.
 - Our own counters in Blobs (compare-and-swap, written only after the auth
   and role check): **50 chat turns a day, 15 jobs a day, 120 background-job
   minutes a month** (D36: its own monthly Blobs counter, checked by

@@ -337,9 +337,9 @@ From here on, **every merge to main costs 15 of 300 monthly credits**.
 9. In Supabase, set the Site URL to the Netlify address and add the exact
    production callback URL as a redirect URL (step 11, Part B, item 3; D39).
 10. Check the deploy log (or the project's rate-limiting page) shows the
-    code-based rate-limit rules (D35): 20 requests/60 s for chat and job
-    start, 40/60 s for job status. Free allows 2 rules; if they don't show
-    up, tell the orchestrator.
+    two code-based rate-limit rules (D35): 20 requests/60 s each for chat
+    and job start (Free allows 2). If they don't show up, tell the
+    orchestrator.
 
 **Never paste a key into a chat, prompt or code.** If one leaks, revoke it and
 make a new one.
