@@ -12,6 +12,6 @@ user-invocable: false
 - Links: build with `URL()`, allow only `https:`, add `rel="noopener noreferrer"` to external links.
 - `fetch` with an `AbortController` timeout and a visible error state with a retry button.
 - Keep user choices (selected vendors) in `localStorage` only; nothing about a visitor's stack leaves the browser.
-- Semantic HTML first: `<header>`, `<nav>`, `<main>`, `<table>` with `<th scope>`, real `<button>`s.
+- Semantic HTML first: `<header>`, `<nav>`, `<main>`, lists of `<article>` cards for results (not a `<table>`, D49), real `<button>`s.
 - Pure logic (validation, matching, sorting) in modules with no DOM access, so `node --test` can test it.
 - New allowed hosts need a CSP `connect-src` change in `netlify.toml` (netlify-engineer + security-engineer review).

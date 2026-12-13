@@ -1,13 +1,13 @@
 # Architecture on record (summary; the decision log wins on any conflict)
 
-Source of truth: docs/decision-log.md (D1–D46) and docs/06-architecture-and-agent-console.md, retrieved 2026-12-13.
+Source of truth: docs/decision-log.md (D1–D57) and docs/06-architecture-and-agent-console.md, retrieved 2026-12-13.
 External facts behind each decision are in `platform-constraints.md` (official sources, e.g. https://docs.netlify.com/build/functions/configuration/).
 
 - **Static site** in `public/` (plain HTML, CSS, ES modules). Responsive web app, not a PWA (D1). Pages are separate HTML files (Radar, How it works, Resources, Account, Agents), no SPA router (D27). The Agents page lives entirely in `public/agents/` (`/agents/`) and loads every subresource only from `public/agents/**`, `public/vendor/**` and `public/js/config.mjs`; its helpers are its own copies, and a test checks every `<script src>`, `import`, `<link href>`, `<img src>` and CSS `url(...)`/`@import` stays in that set. `public/agents.html` is protected too; links use `/agents/` (D29).
 - **KEV data**: browser fetches the GitHub mirror directly; no proxy function (D2). Rendered with `textContent`; strict CSP (D3).
 - **KEV data layer** (D20): one pure module, `public/js/kev.mjs` (no DOM, injectable `fetch`), tested by `test/kev.test.mjs`. Defaults confirmed in D28: newest added first, cve.org link with NVD second, vendor-level picking with aliases. One Chrome/Chromium question that names Edge, Brave and Opera (D21).
 - **Exposure checklist** (D15): Tier 1 product questions generated in the browser; Tier 2 condition questions as static JSON in `public/data/exposure/`, written by the vulnerability-analyst and published through Approve. Visitors cause no Claude calls, function runs or deploys.
-- **Accounts**: Supabase Auth; sign-ups off until the admin setup is tested, then public sign-up as role `user` (D18, D16); only `super_admin` on the Agents page; `getUser` + role check in every function (D8, D19). `saved_stacks` table with owner-only RLS (D15); whether saving is opt-in is still open (Q21, default opt-in).
+- **Accounts**: Supabase Auth; sign-ups off until the admin setup is tested, then public sign-up as role `user` (D18, D16); only `super_admin` on the Agents page; `getUser` + role check in every function (D8, D19). `saved_stacks` table with owner-only RLS (D15); saving is opt-in and never delays the feed (D55).
 - **Browser auth** (D22): one pinned supabase-js browser bundle committed to `public/vendor/`, hash checked by a test; no build step.
 - **No MFA** (D26): no `aal2` on Approve or job start. Remaining controls: `getUser` + role on every Approve, production-only gate, path allow-list (D23), server-side diff, `force: false` commit, Approve cap (D46). Residual risk: a stolen password or session can propose *and* Approve its own changes, up to 12 commits in total, to any allowed file under `public/`, until it is revoked. Since D29 the Agents page itself is protected, but any other allowed page or script under `public/` shares the origin and could read the Supabase session from `localStorage` when the admin visits (a service worker registered from an allowed script can't take over `/agents/`: the CSP sets `worker-src 'none'` and `child-src 'none'`, D30); human diff review stays the main control. **Accepted risk** (D41): no sessionStorage or separate-profile mitigation; the app is torn down after the semester (D45).
 - **Agents page** (super_admin only): Netlify functions call Claude with each agent's prompt from `.claude/agents/` (bundled via `included_files`); short turns stream under a 25 s deadline, long ones run as background jobs with Blobs + polling (D5). Proposals are stored server-side; Approve makes one atomic GitHub commit after path, size and cap checks (D9). Allow-list: `public/**` minus `public/agents/**`, `public/agents.html`, `public/vendor/**`, `public/js/config.mjs` (case-insensitive; the folders themselves and those above them, incl. `public`, refused too), plus `docs/**`, `test/**`, `README.md`; deny-list P7 still applies (D23, D29). Cap: 12 Approves in total, no daily cap (D46).
@@ -19,4 +19,14 @@ External facts behind each decision are in `platform-constraints.md` (official s
 - **CI** (D25, D40): a GitHub Actions workflow runs `npm test` on PRs and pushes to `main`; added by hand at step 12 (agents can't edit `.github/`); sees no Netlify secrets; `permissions: contents: read`, actions pinned by SHA, no `pull_request_target`. Approved `test/**` and `public/js/**` changes run on the owner's PC: read the commit before `npm test`.
 - **No live web fetching** from the Agents page at launch (D43).
 - **Teardown after grading** (D45): revoke token and key, delete the Netlify site and Supabase project.
-- Open questions that may change this: decision-log Q5, Q15, Q19, Q21, Q22.
+- **Radar front end** (D47–D57, Faith's step-12 plan):
+  - one fetch and one parse per visit; no feed copy in `localStorage`/`sessionStorage`; static `role="status"` loading text; error state with a 44 px Retry (D54);
+  - no Web Worker unless the CPU-throttled test shows a long task; one would need a new decision narrowing `worker-src` (D54, D30);
+  - render cap: nothing before a vendor pick, then 25 plus "Show 25 more"; never the full catalog (D50);
+  - search-first picker (~30 matches, chips, no nested scroll); empty state with search and "Most common" (D51);
+  - card list, grid rows from 48rem, not a `<table>`; ~72rem max width; no horizontal scroll at 320 px or 200% text; targets ≥ 24 px, primary ≥ 44 px (D49);
+  - header static on phones, sticky from 48rem (D52); `requiredAction` in `<details>`, `forensicTriage` badge (D48);
+  - Tier 2 files fetched lazily for picked vendors after the feed renders (D56); budget set after the first throttled run (D57).
+- **CSP `connect-src`** gets `https://raw.githubusercontent.com` in the step-12 PR (netlify-engineer, security-engineer review); until then the feed fetch is blocked, and the first real check is production (D53).
+- **Browser tests**: `@playwright/test` + `@axe-core/playwright`, pinned, never in the Netlify build (D47).
+- Open questions that may change this: decision-log Q15.

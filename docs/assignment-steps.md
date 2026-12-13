@@ -59,9 +59,13 @@ here (edit this file, or tell Claude) as you go. Claude can't do these.
 - [ ] **Step 12:** add the GitHub Actions workflow that runs `npm test` on
       PRs and pushes to `main` (D25; agents can't edit `.github/`), with
       read-only permissions (D40), and the branch ruleset on `main` (D26).
+- [ ] **Step 12:** before hand-in, one manual keyboard pass and one
+      VoiceOver or NVDA pass over the Radar (axe catches only part).
 - [ ] **Step 13:** connect Netlify, add the keys (incl. `GITHUB_REPO`,
       `JOB_TRIGGER_SECRET`, `SUPER_ADMIN_USER_ID`), turn off Deploy Previews,
       branch deploys and the Netlify Drawer; check the rate-limit rules (D35).
+- [ ] **Step 13:** right after the first production deploy, check the KEV
+      feed loads (CSP `connect-src`, D53); route-mocked tests can't catch it.
 - [ ] **Step 13:** make the Netlify project public (the hand-in needs a
       public URL).
 - [ ] **Step 14:** test on a phone and a desktop (screenshots optional, but
@@ -258,7 +262,7 @@ parallel, has them review each other, and produces a deploy-ready app.
    first batch of Tier 2 exposure questions for the vendors you pick (Q22).
 5. **Testing:** QA tests in a real browser with mocked network: phone and
    desktop layouts, axe accessibility, and the Approve flow against a fake
-   GitHub and fake Supabase.
+   GitHub and fake Supabase (test plan below, D47).
 6. **Delivery:**
    - `netlify.toml` (functions, `included_files`, CSP with the KEV feed and
      Supabase hosts, the `ignore` rule);
@@ -275,6 +279,50 @@ parallel, has them review each other, and produces a deploy-ready app.
 **Already done (D20):** the Radar's data layer, `public/js/kev.mjs` with
 `test/kev.test.mjs`. Tell the orchestrator to build the UI on it rather than
 write a second one.
+
+**Radar front end (D47–D57, Faith's plan, decided 2026-12-13).** Give these
+to the orchestrator with the request:
+- **Loading (D54):** one fetch and one parse per visit; no copy of the feed
+  in `localStorage`/`sessionStorage`; static `role="status"` loading text in
+  the HTML; error states with a 44 px Retry button; no Web Worker unless the
+  throttled test shows a long task (D30).
+- **Render cap (D50):** nothing until a vendor is picked, then 25 results,
+  "Show 25 more" with "Showing 25 of N"; reset to 25 on a filter change;
+  focus stays on the button or moves to the first new card. No infinite
+  scroll or virtualisation, never the full catalog (the most common mistake).
+- **Empty state and picker (D51):** vendor search, "Most common", optionally
+  the 10 newest; search-first, at most ~30 matches plus "N more, keep
+  typing", removable chips, no nested scroll box.
+- **Layout (D49):** card list (`ul`/`li`/`article`), one column on phones,
+  grid rows with a column-header row from 48rem, not a `<table>`; max width
+  ~72rem; `overflow-wrap: anywhere`; no horizontal scroll at 320 px, also at
+  200% text; targets ≥ 24 px, primary controls ≥ 44 px.
+- **Header (D52):** static on phones, sticky from 48rem, `scroll-padding-top`.
+- **Fields (D48):** `requiredAction` in `<details>`/`<summary>`;
+  `forensicTriage` badge plus the D31 hint.
+- **Saving (D55):** opt-in; saved lists never delay the feed or loading state.
+- **Tier 2 (D56):** fetched lazily for picked vendors after the feed renders.
+- **Performance budget (D57):** set after the first CPU-throttled run.
+
+**Test plan (D47).** Add `@playwright/test` and `@axe-core/playwright` (exact
+versions ≥ 14 days old, lockfile committed, `ignore-scripts` kept; never in
+the Netlify build).
+- Unit tests (`node --test`) for any new pure logic (render cap paging,
+  picker matching).
+- Playwright with route mocks at 320×568, 390×844 and 1280×800: no
+  horizontal scroll (also at 200% text), 25-result cap and "Show 25 more",
+  focus after "Show more", static header on phones and sticky from 48rem
+  without covering focus, loading and error/Retry states.
+- axe on each state (empty, results, error).
+- CPU throttling (4–6×) with a generated 1,826-entry fixture, to set the
+  budget (D57) and decide on a Worker (D54).
+
+**CSP (D53).** In the same PR, netlify-engineer adds
+`https://raw.githubusercontent.com` to `connect-src`; security-engineer
+reviews. Route mocks can't catch a missing host and Deploy Previews are off,
+so check the feed loads on production right after the step-12 deploy.
+
+**Before hand-in:** one manual keyboard pass and one VoiceOver or NVDA pass.
 
 **By hand (agents can't edit `.github/`, D25):** add the GitHub Actions
 workflow that runs `npm test` on pull requests and on pushes to `main`. Ask

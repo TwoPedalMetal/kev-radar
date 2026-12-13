@@ -61,7 +61,7 @@ engineer, and published through Approve in batches. Proposed format:
 
 (`CVE-YYYY-NNNNN` is a placeholder.) Coverage order: CVEs with known
 ransomware use, then those added in the last 12 months, then the vendors you
-pick (Q22). One batch = one vendor or a handful, one Approve, one deploy.
+pick (D56). One batch = one vendor or a handful, one Approve, one deploy.
 
 ## 4. Answer rules (safety)
 
@@ -106,7 +106,7 @@ create policy "own row: delete" on public.saved_stacks for delete to authenticat
 **Why this is sensitive:** a saved vendor list plus "Yes / Not sure"
 answers is a map of a business's attack surface. Hence: owner-only RLS, no
 admin read access, minimal fields, a plain privacy note on the site, and
-saving is opt-in (Q21).
+saving is opt-in (D55).
 
 ## 6. Consequences for earlier decisions
 
@@ -124,9 +124,10 @@ saving is opt-in (Q21).
 - **Netlify:** no new functions; CSP `connect-src` already needs the Supabase
   host.
 
-## 7. Open
+## 7. Decided
 
-- **Q21:** saving for signed-in users on by default, or opt-in per user?
-  Default: opt-in ("Save my list to my account").
-- **Q22:** which CVEs get Tier 2 questions first? Default: ransomware-known,
-  then last 12 months, then your vendors.
+- **Q21 → D55:** saving for signed-in users is opt-in ("Save my list to my
+  account"), and saved lists never delay the feed.
+- **Q22 → D56:** Tier 2 questions go first to ransomware-known CVEs, then the
+  last 12 months, then your vendors; Tier 2 files load lazily, only for
+  picked vendors, after the feed renders.
