@@ -1,0 +1,15 @@
+# Keep LF line endings in every checkout, including Windows machines with
+# core.autocrlf=true. Tests and tools parse front matter and other text
+# expecting "\n", and Netlify and cloud sessions build on Linux.
+* text=auto eol=lf
+
+# Never touch line endings in binary files.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.pdf binary
