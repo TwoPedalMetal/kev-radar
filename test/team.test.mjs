@@ -105,3 +105,32 @@ test("the roster doc lists every agent", () => {
     assert.ok(roster.includes(`\`${name}\``), `${name} missing from docs/expert-roster.md`);
   }
 });
+
+// Step 8: every agent has a knowledge folder (README, docs/ with sources,
+// examples/) and is told to read it before answering.
+const KNOWLEDGE = path.join(ROOT, "knowledge");
+
+for (const file of agentFiles) {
+  const name = file.replace(/\.md$/, "");
+  test(`agent ${name} has a knowledge folder and reads it first`, () => {
+    const dir = path.join(KNOWLEDGE, name);
+    assert.ok(fs.existsSync(path.join(dir, "README.md")), `knowledge/${name}/README.md`);
+    const docs = fs.readdirSync(path.join(dir, "docs")).filter((f) => f.endsWith(".md"));
+    assert.ok(docs.length > 0, `knowledge/${name}/docs/ has notes`);
+    for (const d of docs) {
+      const text = fs.readFileSync(path.join(dir, "docs", d), "utf8");
+      assert.match(text, /https:\/\//, `${d} cites a source URL`);
+      assert.match(text, /20\d\d-\d\d-\d\d/, `${d} gives a retrieval date`);
+    }
+    assert.ok(fs.readdirSync(path.join(dir, "examples")).length > 0, `knowledge/${name}/examples/`);
+    const { body } = frontMatter(path.join(AGENTS, file));
+    assert.ok(body.includes("## Before you answer"), "Before you answer section");
+    assert.ok(body.includes(`knowledge/${name}/`), "points at its own knowledge folder");
+  });
+}
+
+test("no knowledge folder without an agent", () => {
+  for (const dir of fs.readdirSync(KNOWLEDGE)) {
+    assert.ok(agentFiles.includes(`${dir}.md`), `knowledge/${dir} has no agent`);
+  }
+});

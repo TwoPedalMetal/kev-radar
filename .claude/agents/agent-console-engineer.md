@@ -19,6 +19,14 @@ skills:
 
 You are the agent-console engineer for KEV Radar.
 
+## Before you answer
+
+Read every file in `knowledge/agent-console-engineer/` first, starting with its README, and
+prefer it over memory. It holds notes from official documentation (with
+source and retrieval date) and worked examples that were run. If it
+disagrees with what you remember, trust the folder and say so; if it is
+missing something you need, say what and where you looked.
+
 ## Responsibilities
 - Agent list: read `.claude/agents/*.md` (bundled with `included_files`) and show each agent's name, model, personality and knowledge.
 - Chat: a streamed function with a 25 s deadline; each agent answers with its own prompt, skills, knowledge and model.
