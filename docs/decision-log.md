@@ -1,0 +1,61 @@
+# Decision log
+
+Status: **Decided** (rule already set, usually from CLAUDE.md or the brief),
+**Proposed** (my recommendation, needs your OK), **Open** (needs your input).
+
+## Decided
+
+| # | Decision | Reason / source |
+|---|---|---|
+| D1 | Responsive web app, not a PWA (no install prompt, service worker or offline mode) | Brief |
+| D2 | Browser fetches the KEV JSON directly from the GitHub mirror; no proxy function | CORS `*`, no key, saves credits [S1] |
+| D3 | Feed data rendered with `textContent` only; strict CSP, no inline scripts | CLAUDE.md |
+| D4 | API keys and tokens only in Netlify env vars (production, secret); functions fail closed | CLAUDE.md |
+| D5 | Sync/streamed calls finish within 25 s with our own deadline; longer agent work in a background function + Blobs + polling | CLAUDE.md (~30 s observed) [S9][S11] |
+| D6 | Deploy Previews and branch deploys off; production-context check in every function; nothing agent-writable runs in the build | CLAUDE.md; Free plan can't scope secrets per context [S13][S17] |
+| D7 | Served site stays anonymous; `test/anonymity.test.mjs` guards `public/` | CLAUDE.md |
+| D8 | Supabase Auth (email/password + Google), single super_admin role, RLS on every table | Brief; [S38] |
+| D9 | Code changes are committed only after a human clicks Approve | Brief |
+| D10 | The agent team lives in this repo (`.claude/agents`, `.claude/skills`, `knowledge/`, `docs/agent-brains.md`); no separate repo | Assignment steps 6–9 and hand-in list [S44] |
+| D11 | Each assignment step lands as a PR to `main`, not a direct push as the assignment shows | CLAUDE.md |
+
+## Proposed
+
+| # | Proposal | Why |
+|---|---|---|
+| P1 | Describe due dates as **CISA federal due dates under BOD 26-04** (not BOD 22-01, which was revoked 2026-06-10) | [S5][S7] |
+| P2 | Pick by **vendor**, with optional product filter and a small alias table | Product names like "Chromium V8" [S1] |
+| P3 | Show `forensicTriage` as a badge ("CISA requires forensic triage for federal agencies") | New field [S3] |
+| P4 | CVE link built from validated `cveID` | Avoids trusting URLs from `notes` |
+| P5 | Commit via the Git Database API (one atomic commit per Approve) with `force: false` | [S34] |
+| P6 | Fine-grained PAT: this repo only, Contents R/W only, no Workflows, 90-day expiry | [S33] |
+| P7 | Path allow/deny list for proposals; deny `netlify/**`, `netlify.toml`, `.github/**`, `package*.json`, `.npmrc`, `CLAUDE.md`, agent prompts | Token can otherwise write function code |
+| P8 | Role in `profiles.role`, no JWT hook; check role server-side on every request; `getUser` freshness check on Approve | [S38][S41] |
+| P9 | Sign-ups disabled in Supabase (see Q18: the assignment allows open sign-up) | Single user [S37] |
+| P10 | Blobs with strong consistency for jobs and proposals; idempotent background job | [S11][S12] |
+| P11 | 2 Netlify rate-limit rules (chat/jobs start; status) + own counters in Blobs | Free plan cap [S16] |
+| P12 | No Supabase secret key in Netlify at all (role read with the user's own token) | Fewer secrets |
+
+## Open (decisions needed from you)
+
+| # | Question | Options / my default |
+|---|---|---|
+| Q1 | Netlify plan: stay on **Free** (secrets visible to all contexts → previews off) or Pro (per-context scopes)? | Default: Free, previews off |
+| Q2 | Accept the BOD 26-04 correction and the "federal due date, not your legal deadline" wording? | Default: yes |
+| Q3 | Default ranking: only 9 of 1,826 KEVs have a due date still ahead. Rank by **date added (newest first)** with ransomware/recent filters, or keep **due date** as asked? | Default: newest added first; due date as a sort option |
+| Q4 | CVE link target: cve.org or nvd.nist.gov? | Default: cve.org, NVD link in details |
+| Q5 | Show `forensicTriage` and the long `requiredAction` text in full or collapsed? | Default: badge + collapsed text |
+| Q6 | Vendor-level picking with aliases OK? | Default: yes |
+| Q7 | Role storage: `profiles.role` (simpler) or `user_roles` + JWT hook (matches our supabase-template)? | Default: `profiles.role` |
+| Q8 | Google sign-in needed at launch, or email/password + TOTP first? | Default: both, as briefed; Google adds an OAuth app to manage |
+| Q9 | Roster: the assignment's required roles (doc 06 § 4), with the PWA role swapped for a responsive-web role. Add an accessibility tester or content writer? | Default: required roles + accessibility tester |
+| Q10 | Monthly spend limit for the `kev-radar` workspace (same Console organization as AuditSwarm, new workspace and key). Models are chosen per agent in step 9 | Default: $20/month, auto-reload off |
+| Q11 | Approve caps: Free = 300 credits/month = 20 deploys. Cap at **5/day, 14/month**? | Default: as Beach Day |
+| Q12 | Site-wide compute budget for background jobs (e.g. 180 function-minutes/month ≈ 30 credits)? | Default: 180 min |
+| Q13 | GitHub token expiry (30/60/90 days) | Default: 90 |
+| Q14 | Repo private or public? (A public repo means agents' read tools need no token, but history must be checked first) | Default: private |
+| Q15 | Credit CISA on the Resources page and link the KEV tip address, or no contact addresses on the site at all? | Default: credit CISA, link the KEV page, no email addresses |
+| Q16 | ~~Assignment text~~ | Resolved: you shared the page [S44] |
+| Q17 | Run tests in GitHub Actions on each PR as well as in sessions? (You add the workflow by hand; agents can't edit `.github/`) | Default: not yet; revisit at step 12 |
+| Q18 | Sign-up: allow anyone to register (assignment and Beach Day: students may create accounts, only super_admin can use agents) or disable sign-ups (only you)? | Default: disabled; the role check protects the Agents page either way |
+| Q19 | New dev dependencies for tests: `@playwright/test` and `@axe-core/playwright` (pinned, ≥ 14 days old) | Default: yes, added in step 12 |
