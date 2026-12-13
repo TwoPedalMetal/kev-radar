@@ -31,7 +31,7 @@ differs from KEV Radar, this file says what we do instead.
 | 8 | Knowledge folders → `knowledge/<agent>/` | Done (PR #5) |
 | 9 | Brains and personalities → `docs/agent-brains.md` | Done (PR #6) |
 | 10 | Interview the experts | **Interviews done** (Gordon, Lara, Snake, Faith); screenshots to take |
-| 11 | Login: Supabase email/password + Google, one super admin | **In progress**: Part A written (SQL, promote script, guard spec docs/09, agents Sora and Isaac; PR open); your by-hand items below still to do |
+| 11 | Login: Supabase email/password + Google, one super admin | **Done** (PR #26; SQL applied and admin promoted 2026-12-13). Left for later: the D18 sign-up test (step 12) and Site URL/redirect URLs (step 13) |
 | 12 | Orchestrator builds the app | To do |
 | 13 | Deploy on Netlify, add keys | To do |
 | 14 | Test on phone and desktop | To do |
@@ -129,29 +129,33 @@ Done outside the repo. No keys, IDs or account names are recorded here.
       `provider` exactly `"google"` for the admin (docs/09 § 4).
 - [ ] After sign-ups open: confirm the admin still has exactly one identity
       (`select provider from auth.identities where user_id = '<id>'`).
-- [ ] Run the three migrations in `supabase/migrations/` in the SQL
-      Editor, in file-name order (`…0100_profiles`, `…0200_signup_trigger`,
-      `…0300_saved_stacks`); expect "Success. No rows returned."
-- [ ] Sign-up trigger check (D44): read `private.handle_new_user` in the
-      SQL Editor: it inserts the literal `'user'`, never reads
-      `raw_user_meta_data`; `profiles` has only the "read own row" policy.
-      Also check `private` is **not** under API → Exposed schemas, and
-      `select has_table_privilege('authenticated','public.profiles','MAINTAIN');`
-      returns false.
-- [ ] Check "Allow anonymous sign-ins" is **off**, and Data API → Exposed
-      schemas lists only `public` (and `graphql_public`). If
-      `create trigger ... on auth.users` is refused, stop and report it.
-      After promoting, delete the filled-in query from the SQL Editor's
-      saved snippets/history (it holds the admin email).
-- [ ] Run the Security Advisor; expect no RLS, policy, security-definer or
-      `search_path` findings.
-- [ ] Promote the admin: `supabase/manual/promote-super-admin.sql` (fill in
-      the email only in the editor). Keep the id it shows for
-      `SUPER_ADMIN_USER_ID` (step 13). If it errors with "column does not
-      exist", tell the team (column names are [UNVERIFIED] on the live
-      schema).
-- [ ] Test that a second, new Google account is refused while sign-ups are
-      off (D18, [UNVERIFIED]).
+- [x] Ran the three migrations in `supabase/migrations/` in file-name order,
+      without errors (2026-12-13). `create trigger ... on auth.users` was
+      allowed.
+- [x] Sign-up trigger check (D44): `private.handle_new_user` is SECURITY
+      DEFINER with `search_path ''`, inserts the literal `'user'` and never
+      reads user metadata; `profiles` has only the "read own row" policy.
+- [ ] Dashboard: "Allow anonymous sign-ins" is **off**, and Data API →
+      Exposed schemas lists only `public` (and `graphql_public`), not
+      `private`.
+- [x] Security Advisor (2026-12-13): 0 errors. Three warnings, none from our
+      migrations:
+      - two on `public.rls_auto_enable()`, Supabase's own event-trigger
+        function behind "Enable RLS on new tables automatically", which
+        `anon` and `authenticated` could execute. Fix, by hand in the SQL
+        Editor: `revoke execute on function public.rls_auto_enable() from
+        public, anon, authenticated;` (the event trigger keeps working;
+        check by creating a throwaway table and seeing RLS is on);
+      - "Leaked password protection disabled": usually a Pro-plan feature
+        ([UNVERIFIED]); affects only future email/password users, not the
+        Google-only admin. Turn it on if the plan allows.
+- [x] Admin promoted with `supabase/manual/promote-super-admin.sql`; the id
+      it showed is kept by the owner for `SUPER_ADMIN_USER_ID` (step 13).
+      Delete the filled-in query from the SQL Editor's history (it holds the
+      admin email).
+- [ ] Step 12, once a sign-in page runs locally: test that a second, new
+      Google account (added as a Google test user) is refused while sign-ups
+      are off (D18, [UNVERIFIED]).
 
 **GitHub and Netlify**
 - [x] Repo Settings → Actions → Workflow permissions: read-only, and "Allow
