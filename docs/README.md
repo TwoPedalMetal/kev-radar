@@ -34,6 +34,7 @@ a How it works page and a Resources page.
 | — | Expert roster and shared skills (assignment step 6) | [expert-roster.md](expert-roster.md) |
 | — | Agent names, models and personalities (assignment step 9) | [agent-brains.md](agent-brains.md) |
 | — | Assignment steps 10–16: what each asks and how to do it for KEV Radar | [assignment-steps.md](assignment-steps.md) |
+| — | Step 10 interview prompts (copy and paste) and screenshot tips | [step-10-interviews.md](step-10-interviews.md) |
 | — | Sources with URLs and dates | [sources.md](sources.md) |
 | — | Decisions: decided, proposed, open | [decision-log.md](decision-log.md) |
 

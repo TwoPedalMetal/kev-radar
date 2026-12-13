@@ -40,6 +40,35 @@ differs from KEV Radar, this file says what we do instead.
 
 Update this table as steps finish.
 
+## Hand-in checklist
+
+Everything the course needs from you by hand, in order. Tick items off
+here (edit this file, or tell Claude) as you go. Claude can't do these.
+
+- [ ] **Step 10:** screenshot each interview question and its full answer
+      (Gordon, Lara, Snake, Faith; Samus if you run her). Prompts and tips:
+      [step-10-interviews.md](step-10-interviews.md).
+- [ ] **Step 10:** list the decisions the experts asked for (answered in step 11).
+- [ ] **Step 11:** Supabase and Google setup by hand (Part B below).
+- [ ] **Step 13:** connect Netlify, add the keys, turn off Deploy Previews,
+      branch deploys and the Netlify Drawer.
+- [ ] **Step 13:** make the Netlify project public (the hand-in needs a
+      public URL).
+- [ ] **Step 14:** test on a phone and a desktop (screenshots optional, but
+      useful if something needs reporting).
+- [ ] **Step 15:** screenshot the agent chat, the diff and the live result
+      after Approve.
+- [ ] **Step 16:** check the repo history for secrets and anything personal,
+      then invite the reviewer or make the repo public.
+- [ ] **Step 16:** submit the live URL, the repo link and the step 10 and
+      step 15 screenshots.
+- [ ] **Step 16:** check the course page's hand-in section once for anything
+      this summary misses (for example a write-up or a video). This list
+      comes from our summary of the course page [S44], which sessions can't
+      read directly.
+- [ ] **Every screenshot:** no email address, key, account name or other
+      detail that identifies you.
+
 ---
 
 ## Step 10: Talk to your agents before you build
@@ -52,7 +81,8 @@ Nothing is built and no files change.
 load until the next one. Start a new Claude Code session on this repo. Typing
 `@agent-` shows the agent list. Check that the names match docs/agent-brains.md.
 
-**Interviews** (one at a time, same chat, each says "Don't change any files"):
+**Interviews** (one at a time, same chat, each says "Don't change any files").
+Copy-paste prompts and screenshot tips: [step-10-interviews.md](step-10-interviews.md).
 1. `@agent-software-architect` (Gordon): a text diagram of the whole system
    (browser, KEV feed, Supabase Auth + `saved_stacks`, Netlify Functions +
    Blobs, Claude API, GitHub, Netlify redeploy), the folders and files to
