@@ -92,3 +92,5 @@
 @media (forced-colors: active) {
   .agent-avatar, .agent-tag { border-color: CanvasText; }
 }
+.agent-card__head > div, .chat-who > div { min-width: 0; }
+.chat-who h2, .agent-card__head .card__title { overflow-wrap: anywhere; }

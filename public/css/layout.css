@@ -201,10 +201,11 @@ select.input { min-width: 0; }
 .entry-card { border-left: 4px solid var(--color-accent); }
 
 /* Static pages: section headings, steps, link cards, sign-in card */
-.prose section > h2 { display: flex; align-items: center; gap: var(--space-2); }
+/* Accent bar beside section headings. Positioned, not flex: a flex heading stops long words wrapping at 200% text. */
+.prose section > h2:not(.visually-hidden) { position: relative; padding-left: 0.85rem; }
 .prose section > h2:not(.visually-hidden)::before {
-  content: ""; flex: none; width: 0.3rem; height: 1.1em; border-radius: var(--radius-pill);
-  background: var(--gradient-accent);
+  content: ""; position: absolute; left: 0; top: 0.12em; bottom: 0.12em; width: 0.3rem;
+  border-radius: var(--radius-pill); background: var(--gradient-accent);
 }
 .steps {
   list-style: none; counter-reset: step; margin: var(--space-4) 0 var(--space-5); padding: 0;
@@ -251,3 +252,7 @@ select.input { min-width: 0; }
   .steps li::before { background: Canvas; color: CanvasText; border: 2px solid CanvasText; }
   .prose section > h2::before { background: CanvasText; }
 }
+/* Long suggestion labels wrap inside the panel instead of widening the page (320 px at 200% text). */
+.choice-list li { min-width: 0; max-width: 100%; }
+.choice-list .btn { max-width: 100%; overflow-wrap: anywhere; }
+.hero__text, .hero h1, .hero__eyebrow { overflow-wrap: anywhere; }
