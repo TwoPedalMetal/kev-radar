@@ -72,6 +72,8 @@ Status: **Decided** (rule already set, usually from CLAUDE.md or the brief),
 | D63 | **Resources page** (was Q15): credit CISA and link the KEV page; no email addresses anywhere on the site | You (step-12 request), 2026-12-13. Team recommendation accepted so the build is not blocked |
 | D64 | **Resources keeps "Repository link coming soon."** instead of linking the GitHub repo: the repo URL contains the owner's GitHub username, and the served site stays anonymous (CLAUDE.md, D7) | You, 2026-12-13 (after step 12) |
 | D65 | **The Agents page is reachable only through the Account page, and only for the signed-in super_admin**; no `/agents/` link anywhere for visitors or other users. The functions' guard stays the real control (D19, D34) | You, 2026-12-13 (after step 12): only the super admin should see the agents |
+| D66 | **Sign-ups are on, using Supabase's built-in email sender** (was P18, option 1): email/password and Google sign-ups both open; no SMTP provider. Accepted trade-off: the built-in sender is rate-limited and meant for testing, so confirmation and reset emails may be delayed if several people sign up in one hour | You, 2026-12-14 (step 13). Cheapest option; enough for grading and the demo; makes testing with local email accounts easier |
+| D67 | **Step-13 live checks passed (verifies D18 and D65):** with sign-ups off, a new Google account was refused ("Sign-in didn't finish"), so disabling sign-ups does cover first-time OAuth sign-ins (resolves D18's [UNVERIFIED] note). With sign-ups on, a second, normal account signs in, gets no "Open Agents" link and sees "No access" on `/agents/`; signed out, no admin page is reachable. The super_admin signs in with Google and sees all 14 agents | You, 2026-12-14 (step 13, tested on the live site) |
 
 ## Proposed
 
@@ -94,7 +96,7 @@ Status: **Decided** (rule already set, usually from CLAUDE.md or the brief),
 | P15 | ~~Site URL = callback URL~~: decided, see D60 | |
 | P16 | ~~No in-app account deletion~~: decided, see D61 | |
 | P17 | ~~saved_stacks content CHECK~~: decided, see D62 | |
-| P18 | **Custom SMTP before public sign-up** (docs/08 § 6): Supabase's built-in email sender is meant for testing **[UNVERIFIED]**; decide before sign-ups open (D16, D18) whether to add an SMTP provider or limit normal sign-up to Google until then | Step 11 (Gordon). A new outside service is a cost/scope decision for you |
+| P18 | ~~**Custom SMTP before public sign-up**~~ Decided: D66 (built-in sender). (docs/08 § 6): Supabase's built-in email sender is meant for testing **[UNVERIFIED]**; decide before sign-ups open (D16, D18) whether to add an SMTP provider or limit normal sign-up to Google until then | Step 11 (Gordon). A new outside service is a cost/scope decision for you |
 
 ## Open (decisions needed from you)
 
