@@ -229,6 +229,8 @@ Markup: `<p class="kev-blurb"><strong>What is KEV?</strong> …</p>`. Quiet type
 
 ### 6.3 Saved filters (low lift, no new filter types)
 
+Filters follow the existing save triggers, including the autosave when vendors change: that save stores the current filters too. Changing a filter on its own never saves.
+
 **What is saved** with a list (local and "Saved to my account"), next to vendors and answers:
 `filters: { ransomwareOnly: boolean, addedDays: 0 | 30 | 90, sort: "newest" | "dueDate" }`.
 Always all three, even at defaults, so a restore is exact. Values are allow-listed codes, never free text. Storage: the account row gets a `filters jsonb` column (migration `20261214000100_saved_stacks_filters.sql`, same shape as above); until it is applied the site saves without filters, so the account line of the summary is shown only when the account copy has them. Filters can't ride inside `answers` (values must be yes/no/unsure). Size caps are unaffected.
