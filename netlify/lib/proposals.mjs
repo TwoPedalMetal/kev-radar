@@ -51,13 +51,18 @@ export function cleanConsulted(list) {
     .map((c) => ({ agent: c.agent, displayName: DISPLAY_RE.test(c.displayName ?? "") ? c.displayName : c.agent, purpose: c.purpose, outcome: c.outcome }));
 }
 
-// S7: code or HTML the owner's browser or `npm test` runs (F3, D40).
-const isCodePath = (path) => /^public\/.+\.(m?js|html?)$/i.test(path) || /^test\//i.test(path);
-export const REVIEW_WARNING = "No security-engineer review consult answered for this change to code or HTML. Read the diff with extra care.";
+// S7: anything the owner's browser or `npm test` may run or render counts as
+// code (F3, D40). Allow-list of non-code: docs/**, *.md, *.txt; everything
+// else (js, mjs, cjs, html, css, svg, xml, json, test/**...) gets a note.
+const isNonCode = (path) => /^docs\//i.test(path) || /\.(md|txt)$/i.test(path);
+export const REVIEW_WARNING = "The security expert didn't review this change to the site's code, so read the changes below with extra care.";
+// An answered review is not an approval: its verdict is model text the server
+// doesn't read (Snake #2), so the note says so.
+export const REVIEW_ANSWERED_NOTE = "The security expert was asked to review this change. Its verdict isn't checked automatically, so read the summary and the changes below.";
 export function reviewWarning(p) {
-  if (!Array.isArray(p.files) || !p.files.some((f) => isCodePath(String(f.path)))) return null;
+  if (!Array.isArray(p.files) || p.files.every((f) => isNonCode(String(f.path)))) return null;
   const reviewed = cleanConsulted(p.consulted).some((c) => c.agent === "security-engineer" && c.purpose === "review" && c.outcome === "answered");
-  return reviewed ? null : REVIEW_WARNING;
+  return reviewed ? REVIEW_ANSWERED_NOTE : REVIEW_WARNING;
 }
 
 // Checks a proposal and computes its diff against the base commit.

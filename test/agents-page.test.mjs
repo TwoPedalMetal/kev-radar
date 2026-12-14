@@ -134,6 +134,7 @@ test("team mode: default agent, hints and limits from the server", () => {
   );
   assert.match(T.soloHint(15), /one of your 15 daily background jobs\.$/);
   assert.equal(T.TEXT.teamEmpty, "Describe what you want the team to do.");
+  assert.equal(T.TEXT.summaryLabel, "Summary, written by AI (check it against the changes below):");
   assert.equal(T.TEXT.teamFinished, "The team has finished. Review the proposed change below.");
 });
 
@@ -144,7 +145,7 @@ test("team progress: strings only, at most 120 chars, newest 10, integer counts"
   assert.deepEqual([p.consultsUsed, p.consultsMax, p.capReached], [2, 6, true]);
   assert.deepEqual(T.progressLines({ progress: { steps: "nope", consultsUsed: 2.5, consultsMax: "6", capReached: "yes" } }), { steps: [], consultsUsed: 0, consultsMax: 0, capReached: false });
   assert.equal(T.progressLines({}), null);
-  assert.equal(T.consultsCount(2, 6), "Consults: 2 of 6");
+  assert.equal(T.consultsCount(2, 6), "Experts asked: 2 of 6");
   assert.equal(T.teamStepsSummary(7), "Team steps (7)");
 });
 

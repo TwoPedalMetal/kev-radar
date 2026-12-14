@@ -31,7 +31,7 @@ export const TEXT = Object.freeze({
   teamRunning: "A team job is running. You can start another when it finishes.",
   teamFinished: "The team has finished. Review the proposed change below.",
   stillWorking: "Still working. Large requests can take several minutes. Keep this page open.",
-  summaryLabel: "Summary, written by the model:",
+  summaryLabel: "Summary, written by AI (check it against the changes below):",
 });
 
 export const approvalsUsed = (cap) => `All ${cap} approvals are used. No more changes can be published from this page.`;
@@ -150,7 +150,7 @@ export function progressLines(body) {
   const steps = (Array.isArray(p.steps) ? p.steps : []).filter((t) => typeof t === "string" && t.length > 0 && t.length <= 120).slice(-10);
   return { steps, consultsUsed: smallInt(p.consultsUsed, 100) ?? 0, consultsMax: smallInt(p.consultsMax, 100) ?? 0, capReached: p.capReached === true };
 }
-export const consultsCount = (used, max) => `Consults: ${used} of ${max}`;
+export const consultsCount = (used, max) => `Experts asked: ${used} of ${max}`;
 export const teamStepsSummary = (n) => `Team steps (${n})`;
 
 const OUTCOME_WORDS = Object.freeze({

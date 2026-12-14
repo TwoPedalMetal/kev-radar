@@ -374,7 +374,7 @@ const TOOL_TEXT = {
 // One consult: the expert's own prompt, read_file only, its own deadline
 // combined with the job's signal, at most CONSULT_MAX_RETRIES SDK retries
 // and a per-request timeout no longer than the consult deadline (S3).
-export async function runConsult({ client, expert, system, purpose, question, handlers, jobSignal, deadlineMs, onUsage }) {
+export async function runConsult({ client, expert, system, purpose, question, handlers, jobSignal, deadlineMs, onUsage, beforeRound }) {
   const own = new AbortController();
   const timer = setTimeout(() => own.abort(), deadlineMs);
   const signal = AbortSignal.any([jobSignal, own.signal]);
@@ -396,6 +396,7 @@ export async function runConsult({ client, expert, system, purpose, question, ha
       effort: L.CONSULT_EFFORT,
       requestOptions: { maxRetries: L.CONSULT_MAX_RETRIES, timeout: deadlineMs },
       onUsage,
+      beforeRound, // stops the consult between rounds once the job's budget is spent (Snake #3)
     });
     if (r.ok) return { outcome: "answered", text: r.reply };
     return { outcome: r.code === "max_tokens" ? "cut_off" : r.code === "refusal" ? "refused" : "failed" };
@@ -472,6 +473,7 @@ export async function runTeamTurn({ client, root, agents, lead, request, toolbox
         jobSignal: signal,
         deadlineMs: Math.min(consultDeadline, remaining - finalReserve),
         onUsage,
+        beforeRound: () => (spend.over() ? { code: "budget", message: "Cost limit reached." } : null),
       });
       // The audit log: manifest names and enums only (S6).
       consulted.push({ agent: expert.name, displayName: name, purpose, outcome: r.outcome });

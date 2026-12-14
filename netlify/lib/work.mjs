@@ -169,7 +169,7 @@ export async function startJob(req, _context, user, deps = {}) {
   // refunded here; the background function refunds unused minutes (S5).
   const bumped = [];
   const undo = async () => {
-    for (const [k, cap, by] of bumped.reverse()) {
+    for (const [k, cap, by] of bumped.splice(0).reverse()) {
       try {
         await bumpCounter(store, k, cap, -by);
       } catch {

@@ -32,7 +32,7 @@ const PROPOSAL = {
   id: PID, agent: "orchestrator", summary: "Tidy the footer.", status: "pending", branch: "main", baseSha: "1".repeat(40),
   createdAt: "2026-12-14T00:00:00.000Z", refused: [], approvals: { used: 1, cap: 12 }, commit: null, summaryBy: "model",
   consulted: CONSULTED,
-  reviewWarning: "No security-engineer review consult answered for this change to code or HTML. Read the diff with extra care.",
+  reviewWarning: "The security expert didn't review this change to the site's code, so read the changes below with extra care.",
   files: [{ path: "public/index.html", change: "changed", refused: false, hunks: [{ oldStart: 1, newStart: 1, lines: [{ op: "-", text: "<p>a</p>" }, { op: "+", text: "<p>b</p>" }] }] }],
 };
 
@@ -114,7 +114,7 @@ test("team run: posts mode team, shows progress as text, then the proposal with 
   await expect(steps.locator("img")).toHaveCount(0);
   await expect(steps).not.toHaveAttribute("aria-live");
   await expect(page.locator("#job-status")).toHaveText("Asking Geralt…");
-  await expect(page.locator("#job-meta")).toContainText("Consults: 2 of 6");
+  await expect(page.locator("#job-meta")).toContainText("Experts asked: 2 of 6");
   await expect(steps.locator("li[aria-current=step]")).toHaveText("Asking Geralt…");
   await expect(page.getByRole("button", { name: "Run with the team" })).toBeDisabled();
   await expect(page.locator("#message-hint")).toHaveText("A team job is running. You can start another when it finishes.");
@@ -127,10 +127,10 @@ test("team run: posts mode team, shows progress as text, then the proposal with 
   await expect(page.locator("#team-done summary")).toHaveText("Team steps (6)");
   await expect(page.locator("#team-done")).not.toHaveAttribute("open");
   const notes = page.locator("#proposal-notes");
-  await expect(notes).toContainText("No security-engineer review consult answered");
+  await expect(notes).toContainText("The security expert didn't review this change to the site's code, so read the changes below with extra care.");
   await expect(notes).toContainText("The team stopped at its limit of 6 expert consultations, so some experts didn't review this. Read the diff with extra care.");
   await expect(notes).toContainText("Snake didn't answer, so they didn't review this.");
-  await expect(page.locator("#proposal-summary-label")).toHaveText("Summary, written by the model:");
+  await expect(page.locator("#proposal-summary-label")).toHaveText("Summary, written by AI (check it against the changes below):");
   await expect(page.locator("#proposal-consulted")).toHaveText("Consulted: Geralt (advice, answered), Snake (review, didn't answer in time).");
   // The consult-cap warning still allows Approve: the owner is the gate.
   await page.getByLabel("I have read the diff").check();
