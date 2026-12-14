@@ -85,8 +85,8 @@ a How it works page and a Resources page.
 
 ## Next step
 
-Step 12 is in progress (PR A: Radar and sign-in; PR B: Agents page and
-functions). Next: step 13, deploy on Netlify (root README, "Deploy").
+Step 12 is in progress (PR A: Radar and sign-in; PR B: Agents page, 7
+Netlify Functions and 14 `netlify/lib` modules). Next: step 13, deploy on Netlify (root README, "Deploy").
 
 Earlier steps:
 

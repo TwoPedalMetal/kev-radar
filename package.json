@@ -12,5 +12,17 @@
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.65.1"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.14.0",
+    "@netlify/blobs": "11.1.12",
+    "@supabase/supabase-js": "2.119.2"
+  },
+  "overrides": {
+    "import-in-the-middle": "3.7.0",
+    "@babel/runtime": "7.29.16",
+    "@netlify/otel": "7.0.9",
+    "standardwebhooks": "1.3.0",
+    "@fastify/busboy": "3.2.6"
   }
 }

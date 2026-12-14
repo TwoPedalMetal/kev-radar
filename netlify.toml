@@ -16,15 +16,22 @@
   # test/netlify-config.test.mjs checks this list.
   ignore = '[ -n "$CACHED_COMMIT_REF" ] && git diff --quiet "$CACHED_COMMIT_REF" "$COMMIT_REF" -- public netlify.toml netlify package.json package-lock.json .npmrc .nvmrc .claude/agents .claude/skills knowledge || exit 1'
 
-# PR B (the Agents page) turns this on together with netlify/functions/.
-# Left commented in PR A because the directory doesn't exist yet. Config
-# only: rate-limit rules live in each function's exported config (Free
-# plan: 2 rules), not here.
-# [functions]
-#   directory = "netlify/functions"
-#   node_bundler = "esbuild"
-#   # Agent prompts, skills and knowledge are read by functions, never served.
-#   included_files = [".claude/agents/*.md", ".claude/skills/**/*.md", "knowledge/**/*.md"]
+# Production installs skip devDependencies (Playwright, axe), so the build
+# downloads only the function dependencies. Nothing from the repo runs.
+[build.environment]
+  NODE_ENV = "production"
+
+# Netlify Functions for the Agents page. Config only: the two rate-limit
+# rules (Free plan limit, D35) live in the chat and job-start functions'
+# exported `config.rateLimit`, not here; netlify.toml has no syntax for
+# them. The background function is marked by its `-background` file name,
+# so it needs no entry here.
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+  # Agent prompts, skills and knowledge are read by functions, never served
+  # (they sit outside public/).
+  included_files = [".claude/agents/*.md", ".claude/skills/**/*.md", "knowledge/**/*.md", "knowledge/**/*.mjs", "knowledge/**/*.json"]
 # Synchronous functions were cut off at ~30 s in practice (docs say 60 s):
 # keep each call under 25 s, and use a background function for longer work.
 

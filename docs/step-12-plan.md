@@ -62,3 +62,17 @@ browser yet (D25: the owner adds the CI lines).
   `public/data/exposure/tier2/<vendor-slug>.json` via `parseTier2` (D56).
 - CSS: Aloy's `tokens.css` and `components.css` define classes; Faith's
   `layout.css` does page layout only. Pages link all three.
+
+## File ownership (PR B, branch `claude/step12-agents`)
+
+| Owner | Files |
+|---|---|
+| Sora (supabase-auth-engineer) | `netlify/lib/auth.mjs` (the guard, docs/09 § 3), `test/guard.test.mjs` |
+| Alyx (agent-console-engineer) | `public/agents/**` except `callback/`, `netlify/functions/**`, `netlify/lib/**` except `auth.mjs`, `test/agents-*.test.mjs`, `test/functions-*.test.mjs`, `e2e/agents*.spec.mjs` |
+| Mario (netlify-engineer) | `netlify.toml`, `package.json`, `package-lock.json` (function dependencies), `test/netlify-config.test.mjs`, `README.md` |
+
+Guard interface (Sora; Alyx codes against it): `export async function
+requireSuperAdmin(request, { env = process.env, createClient, context, log, timeoutMs } = {})`
+returns `{ ok: true, user }` or `{ ok: false, response }` (a `Response`
+with the status from docs/09 § 3 and a generic JSON body). `createClient`
+is injectable so tests use a fake Supabase. Every function passes the handler's Netlify `context`: the production check (D6) reads `context.deploy.context`, never an env var (docs/09 § 3).

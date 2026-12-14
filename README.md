@@ -125,6 +125,9 @@ previews are off and each function also refuses to run outside production.
 | `SUPABASE_PUBLISHABLE_KEY` | No (public by design) | production | same as `SUPABASE_URL` | Publishable key (`sb_publishable_...`); safe only because Row Level Security is on every table. |
 | `URL` | No | set by Netlify | job start | The site's production URL, used to start the background function. Never set by hand; never taken from the request's `Host` header. |
 
+The production-only check reads the function's `context.deploy.context`, not
+a `CONTEXT` environment variable, so there is nothing to set for it.
+
 **The Supabase secret key (`sb_secret_...`, formerly `service_role`) is
 intentionally not used anywhere**: not in Netlify, the repo or the code. The
 role is read with the caller's own token through RLS. Likewise the Google
@@ -133,6 +136,36 @@ stored anywhere in the project.
 
 Never put a secret in browser code, `public/` or the repo. The browser copies
 of the two Supabase values live in `public/js/config.mjs`.
+
+## Functions (Agents page)
+
+All need a signed-in `super_admin` and run only in the production context.
+
+| Function | Route | Rate limit | Notes |
+|---|---|---|---|
+| `agents` | GET `/api/agents` | none | agent list |
+| `chat` | POST `/api/chat` | 20 per 60 s per IP (rule 1 of 2) | streamed NDJSON, own 25 s deadline |
+| `jobs-start` | POST `/api/jobs` | 20 per 60 s per IP (rule 2 of 2) | stores the job, triggers the background function |
+| `jobs-status` | GET `/api/jobs/:id` | none | result deleted once read |
+| `proposals` | GET, DELETE `/api/proposals/:id` | none | DELETE rejects the proposal |
+| `approve` | POST `/api/approve` | none | one atomic GitHub commit |
+| `agent-job-background` | `/.netlify/functions/agent-job-background` (no `config.path`) | none | up to 15 min; signed trigger only |
+
+Variables each one needs (missing or malformed means 503): every function
+(the guard) `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`,
+`SUPER_ADMIN_USER_ID`; `ANTHROPIC_API_KEY` for chat and the background
+function; `GITHUB_TOKEN` and `GITHUB_REPO` for jobs-start, the background
+function and approve; `JOB_TRIGGER_SECRET` (43 or more characters) for
+jobs-start and the background function; `URL` for jobs-start. The background
+function does not run the guard (it has no user token); it checks the signed
+trigger instead.
+
+Agents-page CSS in `public/agents/css/` is a frozen copy of `public/css/` (D29); re-sync by hand in a Claude Code PR.
+
+## Step 13 check after the first deploy with functions
+Open the deploy log and confirm that **both rate-limit rules** (chat and
+`jobs-start`) were accepted. An invalid rule does not fail the deploy. Also
+confirm that seven functions were packaged.
 
 ## Sharing finished work
 - **Netlify:** "Make public" on the project overview, or visitors need a
@@ -150,9 +183,15 @@ of the two Supabase values live in `public/js/config.mjs`.
 - `supabase/`: SQL migrations and one manual script, applied by hand.
 - `docs/`: research, decisions and the team roster; `.claude/` and
   `knowledge/`: the agent team's definitions, skills and notes.
-- `package.json`: scripts (`npm test`, `npm run test:e2e`) and two dev
-  dependencies for the browser tests, `@playwright/test` and
-  `@axe-core/playwright` (pinned; never needed by the site or the build).
+- `package.json`: scripts (`npm test`, `npm run test:e2e`); three function
+  dependencies, installed in the build (`NODE_ENV=production`):
+  `@anthropic-ai/sdk` (Claude API; `zod`, its optional peer, is
+  not used), `@netlify/blobs` (job and proposal state) and
+  `@supabase/supabase-js` (server-side token check; same version as the
+  vendored browser bundle); two dev dependencies for the browser tests,
+  `@playwright/test` and `@axe-core/playwright` (never installed in the
+  build). All pinned exactly, 14+ days old; `overrides` pins five
+  transitive packages that were newer than that.
 - `.npmrc`: `ignore-scripts=true`, so installs never run a package's install
   script.
 - `test/`: tests, run with Node's built-in test runner (HTML has no inline
