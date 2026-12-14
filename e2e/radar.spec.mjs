@@ -18,6 +18,22 @@ test.describe("loading and errors (D54)", () => {
     expect(net.feedRequests, "one fetch per visit").toBe(1);
   });
 
+  test("stat tiles: catalog numbers after loading, list numbers after a pick", async ({ page }) => {
+    await page.goto("/");
+    // Hidden until the feed is read, so no empty boxes while loading.
+    const catalog = page.locator("#catalog-stats");
+    await expect(catalog.locator(".stat")).toHaveCount(4);
+    await expect(catalog.locator(".stat").first()).toContainText("1,826");
+    await expect(catalog).toContainText("with ransomware use confirmed");
+    await expect(page.locator("#result-stats")).toBeHidden();
+    await pickVendor(page, "Fortinet");
+    const results = page.locator("#result-stats .stat");
+    await expect(results).toHaveCount(3);
+    // The first tile and the heading count the same list.
+    const n = (await page.locator("#results-heading").textContent()).match(/^(\d+)/)[1];
+    await expect(results.first().locator("dd")).toHaveText(n);
+  });
+
   test("failed load shows the alert and Retry recovers; focus moves to the status", async ({ page, net }) => {
     net.allowConsoleErrors(); // the 503 is logged by the browser
     net.setFeed({ mode: "fail" });

@@ -128,3 +128,126 @@ select.input { min-width: 0; }
   .result-head, .card { --rk-cols: 10rem minmax(0, 1.5fr) 7rem minmax(0, 1.2fr) minmax(0, 1.2fr); }
 }
 #results > .field__hint, .results-extra { margin: 0 0 var(--space-2); }
+
+/* ---------- Hero and stat tiles (Radar) ---------- */
+.hero {
+  position: relative; overflow: hidden; isolation: isolate;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-items: center;
+  margin: var(--space-2) 0 var(--space-4);
+  padding: var(--space-5) var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-raised);
+}
+.hero::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background:
+    radial-gradient(40rem 20rem at 100% 0%, var(--ambient-2), transparent 70%),
+    radial-gradient(36rem 18rem at 0% 100%, var(--ambient-1), transparent 70%);
+}
+.hero__text { min-width: 0; }
+.hero__eyebrow {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-xs); font-weight: var(--weight-bold); letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--color-link);
+}
+.hero h1 { font-size: clamp(var(--text-2xl), 1.2rem + 2.2vw, var(--text-3xl)); max-width: 40rem; }
+.hero .lead, .hero .kev-blurb { max-width: 44rem; }
+.hero .kev-blurb { margin-bottom: 0; color: var(--color-text-muted); }
+.hero__radar { display: none; }
+.radar__ring { fill: none; stroke: var(--color-accent); stroke-width: 1.5; opacity: 0.4; }
+.radar__sweep { transform-box: view-box; transform-origin: 50% 50%; animation: radar-sweep 2.4s linear 2; }
+.radar__sweep path { fill: var(--color-accent); opacity: 0.22; }
+.radar__blip { fill: var(--color-danger-border); }
+.radar__blip--2 { fill: var(--color-warn-border); }
+.radar__blip--3 { fill: var(--color-triage-border); }
+/* Two turns (under 5 s) and then it stops, so no pause control is needed (WCAG 2.2.2). */
+@keyframes radar-sweep { to { transform: rotate(360deg); } }
+
+.stats {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  gap: var(--space-2); margin: var(--space-4) 0 0;
+}
+.stat {
+  display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: var(--space-1);
+  min-width: 0; padding: var(--space-3);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border-soft); border-top: 3px solid var(--color-accent);
+  border-radius: var(--radius-md);
+}
+.stat dd {
+  margin: 0; font-size: var(--text-xl); font-weight: var(--weight-bold); line-height: 1.15;
+  font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.stat dt { font-size: var(--text-xs); color: var(--color-text-muted); overflow-wrap: anywhere; }
+.stat--danger { border-top-color: var(--color-danger-border); }
+.stat--info { border-top-color: var(--color-triage-border); }
+.stats--results { margin: var(--space-3) 0 var(--space-4); }
+.stats--results .stat { background: var(--color-surface); }
+.status--quiet { font-size: var(--text-sm); color: var(--color-text-muted); margin: var(--space-3) 0 0; }
+
+/* Picked suggestions show as selected: tint plus a drawn tick (not colour alone). */
+.choice-list .btn[aria-pressed="true"] { background: var(--color-info-bg); color: var(--color-info-text); border-color: var(--color-info-border); }
+.choice-list .btn[aria-pressed="true"]::before {
+  content: ""; flex: none; width: 0.4rem; height: 0.75rem; margin: 0 0.15rem 0.2rem 0.1rem;
+  border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+
+/* Result rows: raised on hover; confirmed ransomware use gets a red edge (the badge still says it in words). */
+.rk-card:hover { border-color: var(--color-border); box-shadow: var(--shadow-raised); }
+.rk-card--ransomware { border-left: 4px solid var(--color-danger-border); }
+.rk-card .card__title a { font-family: var(--font-mono); font-size: 0.95em; display: inline-block; min-height: var(--target-min); line-height: 1.5; }
+.entry-card { border-left: 4px solid var(--color-accent); }
+
+/* Static pages: section headings, steps, link cards, sign-in card */
+.prose section > h2 { display: flex; align-items: center; gap: var(--space-2); }
+.prose section > h2:not(.visually-hidden)::before {
+  content: ""; flex: none; width: 0.3rem; height: 1.1em; border-radius: var(--radius-pill);
+  background: var(--gradient-accent);
+}
+.steps {
+  list-style: none; counter-reset: step; margin: var(--space-4) 0 var(--space-5); padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: var(--space-3);
+}
+.prose .steps li {
+  counter-increment: step; margin: 0; display: grid; gap: var(--space-1); align-content: start;
+  padding: var(--space-4);
+  background: var(--color-surface); border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-card);
+}
+.steps li::before {
+  content: counter(step); display: grid; place-items: center;
+  width: 2rem; height: 2rem; margin-bottom: var(--space-1); border-radius: 50%;
+  background: var(--gradient-accent); color: var(--color-on-accent); font-weight: var(--weight-bold);
+}
+.steps span { color: var(--color-text-muted); font-size: var(--text-sm); }
+.prose .link-list {
+  list-style: none; padding: 0; display: grid; gap: var(--space-2);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+}
+.prose .link-list li { margin: 0; }
+.prose .link-list a {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); height: 100%;
+  min-height: var(--target-primary); padding: var(--space-3) var(--space-4);
+  background: var(--color-surface); border: 1px solid var(--color-border-soft); border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card); font-weight: var(--weight-semibold); text-decoration: none;
+  transition: border-color var(--motion-fast) var(--motion-ease), box-shadow var(--motion-base) var(--motion-ease);
+}
+.prose .link-list a:hover { border-color: var(--color-link); box-shadow: var(--shadow-raised); text-decoration: underline; }
+.prose .link-list a::after { content: "\2197"; content: "\2197" / ""; flex: none; color: var(--color-text-muted); }
+.prose .auth-card { max-width: 28rem; }
+.auth-card .btn--primary, .auth-card #btn-google { width: 100%; }
+.auth-card form { margin-bottom: var(--space-3); }
+.site-footer { margin-top: var(--space-6); }
+
+@media (min-width: 48rem) {
+  .hero { grid-template-columns: minmax(0, 1fr) 13rem; gap: var(--space-5); padding: var(--space-6) var(--space-6); }
+  .hero__radar { display: block; width: 13rem; height: 13rem; }
+}
+@media (forced-colors: active) {
+  .hero, .stat, .prose .steps li, .prose .link-list a { border-color: CanvasText; box-shadow: none; }
+  .hero::before { background: none; }
+  .steps li::before { background: Canvas; color: CanvasText; border: 2px solid CanvasText; }
+  .prose section > h2::before { background: CanvasText; }
+}

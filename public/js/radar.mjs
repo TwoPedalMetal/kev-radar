@@ -21,6 +21,7 @@ import { createSavedPanel } from "./radar-saved.mjs";
 import { safeFilters, savedWithSummary, restoreStatus, FILTERS_NOT_SAVED_NOTE } from "./saved-filters.mjs";
 import { loadAccount } from "./radar-account.mjs";
 import { setSlotEmail, setSlotSignedOut } from "./account-slot.mjs";
+import { catalogTiles, resultTiles, formatCount, formatDay } from "./stats.mjs";
 
 const $ = (id) => document.getElementById(id);
 const today = localToday();
@@ -41,6 +42,15 @@ const state = {
 let storage = null;
 try { storage = window.localStorage; } catch { /* blocked */ }
 state.savedLists = createSavedLists({ storage });
+
+// Stat tiles: a <dl> of { value, label, tone } from stats.mjs, text only.
+function renderTiles(dl, tiles) {
+  clear(dl);
+  for (const t of tiles) {
+    dl.append(el("div", { class: `stat${t.tone ? ` stat--${t.tone}` : ""}` }, el("dt", { text: t.label }), el("dd", { text: t.value })));
+  }
+  dl.hidden = tiles.length === 0;
+}
 
 const announce = (msg) => { const a = $("announce"); a.textContent = ""; setTimeout(() => { a.textContent = msg; }, 30); };
 
@@ -69,7 +79,8 @@ async function load() {
   state.index = vendorIndex(entries);
   const st = $("load-status");
   st.hidden = false;
-  st.textContent = `Catalog loaded: ${entries.length} entries, released ${dateReleased || "date unknown"}.`;
+  st.textContent = `Catalog loaded: ${formatCount(entries.length)} entries, released ${formatDay(dateReleased) || dateReleased || "date unknown"}.`;
+  renderTiles($("catalog-stats"), catalogTiles(state.catalog, today));
   if (dropped.length > 0) st.append(dropped.length === 1 ? " 1 entry could not be read and was skipped." : ` ${dropped.length} entries could not be read and were skipped.`);
   if (catalogVersion) st.append(" ", el("small", { class: "field__hint", text: `Catalog version ${catalogVersion}.` }));
   $("due-explanation").textContent = DUE_DATE_EXPLANATION;
@@ -406,6 +417,7 @@ function renderResults() {
   $("results-extra").textContent = extra.join(" ");
   $("results-extra").hidden = extra.length === 0;
   $("set-aside-note").hidden = s === 0;
+  renderTiles($("result-stats"), n > 0 ? resultTiles(c.filtered, today) : []);
 
   renderEntryCard();
   renderTier2Notes();

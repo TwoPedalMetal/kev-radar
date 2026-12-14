@@ -19,7 +19,7 @@
   <a class="skip-link" href="#main">Skip to main content</a>
   <header class="site-header">
     <div class="site-header__inner">
-      <a class="brand" href="/">KEV Radar</a>
+      <a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2" opacity=".4"/><circle cx="16" cy="16" r="7" fill="none" stroke="currentColor" stroke-width="2" opacity=".7"/><path d="M16 16 25.5 6.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><circle cx="16" cy="16" r="2.5" fill="currentColor"/><circle class="brand__blip" cx="23" cy="20.5" r="2.2"/></svg>KEV Radar</a>
       <nav class="site-nav" aria-label="Main">
         <ul>
           <li><a href="/">Radar</a></li>
@@ -41,13 +41,13 @@
       <p>Checking whether you're signed in…</p>
     </section>
 
-    <section id="view-not-configured" aria-labelledby="h-not-configured" hidden>
+    <section id="view-not-configured" class="panel auth-card" aria-labelledby="h-not-configured" hidden>
       <h2 id="h-not-configured">Sign-in isn't turned on yet</h2>
       <p>KEV Radar works without an account. Sign-in and saved lists across devices will appear here once they're set up.</p>
       <p><a href="/">Back to the Radar</a></p>
     </section>
 
-    <section id="view-signin" aria-labelledby="h-signin" hidden>
+    <section id="view-signin" class="panel auth-card" aria-labelledby="h-signin" hidden>
       <h2 id="h-signin">Sign in</h2>
       <form id="form-signin" novalidate>
         <div class="field">
@@ -68,7 +68,7 @@
       </p>
     </section>
 
-    <section id="view-signup" aria-labelledby="h-signup" hidden>
+    <section id="view-signup" class="panel auth-card" aria-labelledby="h-signup" hidden>
       <h2 id="h-signup">Create an account</h2>
       <div class="alert alert--info" id="signups-closed" tabindex="-1" hidden><p>New accounts aren't open yet. You can still use KEV Radar without one.</p></div>
       <form id="form-signup" novalidate>
@@ -92,13 +92,13 @@
       <p><button class="btn btn--link" type="button" data-view="signin">I already have an account</button></p>
     </section>
 
-    <section id="view-signup-sent" aria-labelledby="h-signup-sent" hidden>
+    <section id="view-signup-sent" class="panel auth-card" aria-labelledby="h-signup-sent" hidden>
       <h2 id="h-signup-sent" tabindex="-1">Check your inbox.</h2>
       <p>Open the confirmation link in the email to finish. It may take a few minutes. Check spam if you don't see it.</p>
       <p><button class="btn btn--secondary" type="button" data-view="signin">Back to sign in</button></p>
     </section>
 
-    <section id="view-forgot" aria-labelledby="h-forgot" hidden>
+    <section id="view-forgot" class="panel auth-card" aria-labelledby="h-forgot" hidden>
       <h2 id="h-forgot">Reset your password</h2>
       <form id="form-forgot" novalidate>
         <div class="field">
@@ -111,13 +111,13 @@
       <p><button class="btn btn--link" type="button" data-view="signin">Back to sign in</button></p>
     </section>
 
-    <section id="view-forgot-sent" aria-labelledby="h-forgot-sent" hidden>
+    <section id="view-forgot-sent" class="panel auth-card" aria-labelledby="h-forgot-sent" hidden>
       <h2 id="h-forgot-sent" tabindex="-1">Reset link requested</h2>
       <p>If an account exists for that address, a reset link is on its way. Check your inbox and spam.</p>
       <p><button class="btn btn--secondary" type="button" data-view="signin">Back to sign in</button></p>
     </section>
 
-    <section id="view-signed-in" aria-labelledby="h-signed-in" hidden>
+    <section id="view-signed-in" class="panel auth-card" aria-labelledby="h-signed-in" hidden>
       <h2 id="h-signed-in" tabindex="-1">You're signed in</h2>
       <p>Signed in as <span id="signed-in-as"></span></p>
       <p>Your saved list settings are on the Radar page, under your vendors.</p>

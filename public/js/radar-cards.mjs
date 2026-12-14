@@ -57,7 +57,7 @@ export function buildCard(entry, { today, isNew = false } = {}) {
       el("p", { text: MAY_AFFECT_TEXT }),
       linksBlock(entry)));
 
-  const article = el("article", { class: "card rk-card" }, id, product, added, dueCell, flags, details);
+  const article = el("article", { class: `card rk-card${known ? " rk-card--ransomware" : ""}` }, id, product, added, dueCell, flags, details);
   article.dataset.cve = entry.cveID;
   return article;
 }
