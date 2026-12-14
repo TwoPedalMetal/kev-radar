@@ -1,10 +1,13 @@
-// CPU-throttled run with the 1,826-entry fixture (D54, D57). Records numbers;
-// not a hard fail yet. Set E2E_PERF_ENFORCE=1 to turn the budget on later.
+// CPU-throttled run with the 1,826-entry fixture (D54, D57). Prints the
+// measured numbers and enforces the budget below. Opt out: E2E_PERF_ENFORCE=0.
 import { test, expect, openRadar, pickVendor, cards } from "./fixtures.mjs";
 import { BIG_COUNT } from "./feed.mjs";
 
 const RATES = (process.env.E2E_THROTTLE ?? "4,6").split(",").map(Number);
-const BUDGET = { catalogLoadedMs: 4000, pickToCardsMs: 1500, longestTaskMs: 250 }; // proposed, not enforced
+// D57 budget at 4x and 6x CPU throttle. Longest task is loose on purpose: worst
+// seen was ~497 ms (6x, phone-small, loaded PC); 800 ms leaves headroom so a
+// busy machine does not make it flaky, yet still catches a real regression.
+const BUDGET = { catalogLoadedMs: 4000, pickToCardsMs: 1500, longestTaskMs: 800 };
 
 for (const rate of RATES) {
   test(`throttled ${rate}x: time to first results and long tasks`, async ({ page, context }, testInfo) => {
@@ -43,7 +46,7 @@ for (const rate of RATES) {
     console.log("PERF " + JSON.stringify(result));
     await testInfo.attach("perf.json", { body: JSON.stringify(result, null, 2), contentType: "application/json" });
     expect(result.cardsRendered).toBe(25);
-    if (process.env.E2E_PERF_ENFORCE) {
+    if (process.env.E2E_PERF_ENFORCE !== "0") {
       expect(result.catalogLoadedMs).toBeLessThan(BUDGET.catalogLoadedMs);
       expect(result.pickToFirstCardsMs).toBeLessThan(BUDGET.pickToCardsMs);
       expect(result.longTasksTotal.maxMs).toBeLessThan(BUDGET.longestTaskMs);

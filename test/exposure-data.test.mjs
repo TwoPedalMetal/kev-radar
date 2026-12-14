@@ -65,3 +65,16 @@ for (const f of files) {
     for (const b of BANNED) assert.ok(!lower.includes(b), `${f}: banned safety wording "${b}"`);
   });
 }
+
+// CVE-2026-142748 (.NET Framework RCE): MSRC's Security Update Guide (read via
+// api.msrc.microsoft.com on 2026-12-13) lists every supported .NET Framework
+// 3.5-4.8.1 install on Windows and says the impact is NOT limited to ASP.NET
+// applications (any app using the ASP.NET runtime compilation pipeline). No
+// yes/no question a small business can answer reliably narrows that, so no
+// Tier 2 question may set this CVE aside; Tier 1 (runs Windows) covers it.
+test("no Tier 2 question sets aside CVE-2026-142748", () => {
+  const ms = JSON.parse(read("microsoft.json"));
+  for (const q of ms.questions) {
+    assert.ok(!q.setsAsideWhenNo.includes("CVE-2026-142748"), `${q.id} must not set aside CVE-2026-142748`);
+  }
+});
