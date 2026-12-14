@@ -164,3 +164,14 @@ test("supabase-js on the server matches the vendored browser bundle", () => {
 test(".npmrc keeps ignore-scripts=true", () => {
   assert.match(readFileSync(".npmrc", "utf8"), /^ignore-scripts=true$/m);
 });
+
+// Step 13 (Snake): the CSP must allow exactly the Supabase host the browser
+// uses, or sign-in is silently blocked in production.
+test("CSP Supabase host matches SUPABASE_URL in public/js/config.mjs", async () => {
+  const { SUPABASE_URL, isSupabaseConfigured } = await import("../public/js/config.mjs");
+  const toml = readFileSync("netlify.toml", "utf8");
+  const hosts = toml.match(/https:\/\/[a-z0-9-]+\.supabase\.co\b/g) ?? [];
+  if (!isSupabaseConfigured()) return; // placeholders: sign-in is off, nothing to match
+  assert.ok(hosts.length > 0, "no Supabase host in the CSP");
+  for (const h of hosts) assert.equal(h, SUPABASE_URL);
+});

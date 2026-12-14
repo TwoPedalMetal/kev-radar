@@ -3,7 +3,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CALLBACK_PATH, isSupabaseConfigured } from "../public/js/config.mjs";
-import { callbackUrl, mapAuthError, CLIENT_AUTH_OPTIONS, getSupabase, authStatus } from "../public/js/auth.mjs";
+import { callbackUrl, mapAuthError, CLIENT_AUTH_OPTIONS, getSupabase, authStatus, makeClientGetter } from "../public/js/auth.mjs";
+
+// The placeholders config.mjs shipped with before step 13. Tests pass them in
+// explicitly so they do not depend on the real values now in config.mjs.
+const PLACEHOLDER_URL = "__SUPABASE_URL__";
+const PLACEHOLDER_KEY = "__SUPABASE_PUBLISHABLE_KEY__";
 
 test("callback path is /agents/callback/ with the trailing slash", () => {
   assert.equal(CALLBACK_PATH, "/agents/callback/");
@@ -26,7 +31,7 @@ test("callbackUrl refuses anything that isn't a bare http(s) origin", () => {
 });
 
 test("placeholders, typos and the secret key all mean 'not configured'", () => {
-  assert.equal(isSupabaseConfigured(), false); // placeholders in config.mjs
+  assert.equal(isSupabaseConfigured(PLACEHOLDER_URL, PLACEHOLDER_KEY), false);
   const url = "https://abcdefghijklmnopqrst.supabase.co";
   assert.equal(isSupabaseConfigured(url, "sb_publishable_abcdefghijKLMNOP_123"), true);
   assert.equal(isSupabaseConfigured(url, "sb_secret_abcdefghijKLMNOP_123"), false);
@@ -37,8 +42,18 @@ test("placeholders, typos and the secret key all mean 'not configured'", () => {
 });
 
 test("not configured gives a null client, never a crash", () => {
-  assert.equal(authStatus(), "not_configured");
-  assert.equal(getSupabase(), null);
+  assert.equal(authStatus(PLACEHOLDER_URL, PLACEHOLDER_KEY), "not_configured");
+  let calls = 0;
+  const lib = { createClient: () => { calls++; return {}; } };
+  const get = makeClientGetter({ url: PLACEHOLDER_URL, key: PLACEHOLDER_KEY, getLib: () => lib });
+  assert.equal(get(), null);
+  assert.equal(calls, 0, "never builds a client without a real config");
+});
+
+test("the real config is a publishable key, and no library means no client yet", () => {
+  assert.equal(isSupabaseConfigured(), true, "config.mjs holds the project URL and publishable key");
+  assert.equal(authStatus(undefined, undefined, undefined), "library_missing");
+  assert.equal(getSupabase(), null); // node has no vendored bundle global
 });
 
 test("browser clients use PKCE and never read the URL", () => {

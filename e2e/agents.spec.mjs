@@ -1,7 +1,7 @@
 // Agents page (/agents/, ux-spec § 5) with route mocks only: a configured
 // config.mjs and a fake supabase-js stand in for sign-in, and every /api/*
 // call is answered here. No real network (e2e/fixtures.mjs aborts the rest).
-import { test, expect, axeViolations, horizontalOverflow } from "./fixtures.mjs";
+import { test, expect, axeViolations, horizontalOverflow, usePlaceholderConfig } from "./fixtures.mjs";
 
 const SHA = "c".repeat(40);
 const JOB = "a".repeat(32);
@@ -82,7 +82,8 @@ test("not authorised (403): one message, never which check failed", async ({ pag
 });
 
 test("sign-in not configured: says agents aren't set up", async ({ page }) => {
-  await page.goto("/agents/"); // real config.mjs: placeholders
+  await usePlaceholderConfig(page);
+  await page.goto("/agents/");
   await expect(page.getByText("Agents aren't set up yet.")).toBeVisible();
 });
 

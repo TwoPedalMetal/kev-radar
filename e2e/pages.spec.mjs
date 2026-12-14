@@ -1,7 +1,7 @@
 // Other pages: they load with no console errors or CSP violations (the
 // fixture fails the test on either), have one h1, a skip link and the shared
 // header with the current page marked, and pass axe.
-import { test, expect, axeViolations } from "./fixtures.mjs";
+import { test, expect, axeViolations, usePlaceholderConfig } from "./fixtures.mjs";
 
 const PAGES = [
   { path: "/how-it-works/", h1: "How KEV Radar works", nav: "How it works" },
@@ -48,6 +48,7 @@ test("resources: external links are https, noopener, no email, no dead repo link
 });
 
 test("account: placeholders in config.mjs show the 'not turned on' state, no Supabase call", async ({ page, net }) => {
+  await usePlaceholderConfig(page);
   await page.goto("/account/");
   await expect(page.getByRole("heading", { name: "Sign-in isn't turned on yet" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Back to the Radar" })).toBeVisible();

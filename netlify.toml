@@ -37,9 +37,9 @@
 
 # Security headers for every page. The CSP allows only this site's own files
 # plus two connections: the KEV feed on GitHub (D53) and the Supabase project
-# (sign-in and saved lists). Owner, step 13: replace YOUR-PROJECT-REF with the
-# Supabase project ref, i.e. the exact host in the project URL (no wildcard).
-# Until then sign-in is "not configured" and the CSP blocks the placeholder.
+# (sign-in and saved lists): the exact host of SUPABASE_URL in
+# public/js/config.mjs, no wildcard (test/netlify-config.test.mjs checks they
+# match).
 # worker-src/child-src 'none' stay (D30: no service or web workers).
 # No upgrade-insecure-requests (would break http://localhost dev) and no
 # HSTS here: Netlify serves its own domains over HTTPS only, and a bad HSTS
@@ -47,7 +47,7 @@
 [[headers]]
   for = "/*"
   [headers.values]
-    Content-Security-Policy = "default-src 'self'; connect-src 'self' https://raw.githubusercontent.com https://YOUR-PROJECT-REF.supabase.co; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; worker-src 'none'; child-src 'none'"
+    Content-Security-Policy = "default-src 'self'; connect-src 'self' https://raw.githubusercontent.com https://elsyoqtbaxlihtgvcijt.supabase.co; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; worker-src 'none'; child-src 'none'"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "no-referrer"
     X-Frame-Options = "DENY"

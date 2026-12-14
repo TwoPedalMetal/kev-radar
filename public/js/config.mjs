@@ -1,14 +1,15 @@
 // Sign-in configuration (D22, D29, P15). Part of the protected set: an
 // Approve from the Agents page can never change this file.
 //
-// Step 13: the owner replaces the two placeholders with the project URL
-// (https://<ref>.supabase.co) and the PUBLISHABLE key (sb_publishable_...).
+// Filled in at step 13: the project URL (https://<ref>.supabase.co) and the
+// PUBLISHABLE key (sb_publishable_...). The CSP connect-src in netlify.toml
+// must name exactly the same host.
 // Both are public by design; the data is protected by Row Level Security.
 // Never put the secret key (sb_secret_...) here or anywhere else (D44):
 // isSupabaseConfigured() refuses it, so the site then runs without sign-in.
 
-export const SUPABASE_URL = "__SUPABASE_URL__";
-export const SUPABASE_PUBLISHABLE_KEY = "__SUPABASE_PUBLISHABLE_KEY__";
+export const SUPABASE_URL = "https://elsyoqtbaxlihtgvcijt.supabase.co";
+export const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_10JbnzYS3d6Wzg_lVclYtA_7qdbGjPM";
 
 // Every auth redirect (email confirmation, password reset, Google) returns
 // here, and nowhere else (D39, P14). Keep the trailing slash: the Supabase
