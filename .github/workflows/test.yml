@@ -26,7 +26,7 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -37,8 +37,17 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      # No dependencies yet, so nothing to install. When step 12 adds the
-      # Playwright dev dependencies (D47), add before this step:
-      #   - run: npm ci --ignore-scripts
-      #   - run: npx playwright install --with-deps chromium
+      # Exact versions from package-lock.json. --ignore-scripts: no package
+      # install script runs (same supply-chain guard as .npmrc).
+      - run: npm ci --ignore-scripts
+
+      # Chromium for the browser tests (D47). This is Playwright's own
+      # download, not a package install script, so --ignore-scripts allows it.
+      # --with-deps adds the Linux libraries Chromium needs on ubuntu.
+      - run: npx playwright install --with-deps chromium
+
       - run: npm test
+
+      # Browser tests: three screen sizes, axe, and the D57 timing budget.
+      # Every request outside the local test server is blocked (e2e/fixtures.mjs).
+      - run: npm run test:e2e
