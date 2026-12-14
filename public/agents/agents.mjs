@@ -4,12 +4,25 @@
 // public/js/config.mjs. All text through textContent; diffs come from the
 // server and are rendered line by line as text; Approve sends only the id.
 import { $, clear, el, show } from "./dom.mjs";
-import { accessToken, getClient, signOut } from "./session.mjs";
+import { accessToken, getClient, sessionEmail, signOut } from "./session.mjs";
 import {
   CHANGE_LABEL,
   TEXT,
   approvalsUsed,
   approveSummary,
+  capNote,
+  capNoProposal,
+  consultedLine,
+  consultsCount,
+  isLead,
+  missedLine,
+  pickDefaultAgent,
+  progressLines,
+  readLimits,
+  slotEmail,
+  soloHint,
+  teamHint,
+  teamStepsSummary,
   describeFailure,
   isId,
   jobFailed,
@@ -26,8 +39,9 @@ import {
 const REQUEST_TIMEOUT_MS = 20_000;
 const CHAT_TIMEOUT_MS = 35_000; // the function stops itself at 25 s
 const POLL_MS = 2500;
+const STILL_WORKING_MS = 90_000;
 
-const state = { agents: [], agent: null, history: [], busy: false, pollTimer: null, proposal: null };
+const state = { agents: [], agent: null, history: [], busy: false, pollTimer: null, proposal: null, limits: readLimits(null), job: null };
 
 // ---- status and errors ---------------------------------------------------------
 const setStatus = (text) => ($("status").textContent = text);
@@ -130,9 +144,13 @@ async function loadAgents() {
   }
   const agents = Array.isArray(r.body?.agents) ? r.body.agents : [];
   state.agents = agents;
+  state.limits = readLimits(r.body);
   show($("btn-signout"));
   renderAgents(agents);
   setStatus(plural(agents.length, "agent", "agents"));
+  // ux-spec § 6.4: open straight into the Orchestrator's chat.
+  const lead = pickDefaultAgent(agents);
+  if (lead) openChat(lead);
 }
 
 function renderAgents(agents) {
@@ -169,9 +187,18 @@ function openChat(agent) {
   stopPolling();
   state.agent = agent;
   state.history = [];
+  state.job = null;
   clear($("chat-log"));
   $("job-status").textContent = "";
+  resetTeamProgress();
+  clearFieldError();
   show($("view-proposal"), false);
+  // The lead: Run with the team (primary) + Send; no Run in background.
+  const lead = isLead(agent);
+  show($("btn-team"), lead);
+  show($("btn-task"), !lead);
+  $("btn-send").className = `btn ${lead ? "btn--secondary" : "btn--primary"}`;
+  $("message-hint").textContent = defaultHint();
   $("h-chat").textContent = String(agent.displayName ?? agent.name);
   show($("view-list"), false);
   show($("view-chat"));
@@ -187,9 +214,27 @@ function addMessage(role, text) {
   return body;
 }
 
+const defaultHint = () => (isLead(state.agent) ? teamHint(state.limits.jobsPerDay, state.limits.teamJobsPerDay) : soloHint(state.limits.jobsPerDay));
+
 function setBusy(busy) {
   state.busy = busy;
-  for (const id of ["btn-send", "btn-task", "btn-new"]) $(id).disabled = busy;
+  for (const id of ["btn-send", "btn-task", "btn-team", "btn-new"]) $(id).disabled = busy;
+  // Never a disabled button without a reason (ux-spec § 6.4).
+  if (state.agent) $("message-hint").textContent = busy && state.job?.team ? TEXT.teamRunning : defaultHint();
+}
+
+function showFieldError(text) {
+  const e = $("message-error");
+  e.textContent = text;
+  show(e);
+  $("message").setAttribute("aria-invalid", "true");
+  $("message").setAttribute("aria-describedby", "message-hint message-error");
+  $("message").focus();
+}
+function clearFieldError() {
+  show($("message-error"), false);
+  $("message").removeAttribute("aria-invalid");
+  $("message").setAttribute("aria-describedby", "message-hint");
 }
 
 function readMessage() {
@@ -264,18 +309,23 @@ function stopPolling() {
   state.pollTimer = null;
 }
 
-async function runTask() {
+async function runTask(team = false) {
+  if (team && !state.busy && !$("message").value.trim()) return showFieldError(TEXT.teamEmpty);
   const text = readMessage();
   if (!text) return;
+  clearFieldError();
   hideAlert();
+  state.job = { team, lastStep: null, lastChange: Date.now(), stillSaid: false, progress: null };
+  resetTeamProgress();
   addMessage("user", text);
   state.history.push({ role: "user", text });
   $("message").value = "";
   setBusy(true);
   setStatus(TEXT.longTurn);
+  const body = { agent: state.agent.name, messages: trimHistory(state.history), ...(team ? { mode: "team" } : {}) };
   let r;
   try {
-    r = await api("/api/jobs", { method: "POST", body: { agent: state.agent.name, messages: trimHistory(state.history) } });
+    r = await api("/api/jobs", { method: "POST", body });
   } catch {
     setBusy(false);
     state.history.pop();
@@ -288,8 +338,66 @@ async function runTask() {
     if (h !== true) showAlert(h);
     return;
   }
-  $("job-status").textContent = TEXT.queued;
+  $("job-status").textContent = team ? TEXT.teamStarting : TEXT.queued;
   poll(r.body.jobId, 0);
+}
+
+// ---- team progress (ux-spec § 6.4) ------------------------------------------------------
+// The list is not a live region; only a changed current step goes to the
+// polite #job-status, once. Elapsed time and counts sit in a quiet line.
+function resetTeamProgress() {
+  const ol = $("job-steps");
+  clear(ol);
+  $("team-progress").insertBefore(ol, $("job-meta")); // back from the finished <details>
+  $("job-meta").textContent = "";
+  show($("team-progress"), false);
+  show($("team-done"), false);
+  $("team-done").open = false;
+}
+
+function renderTeamProgress(p, elapsed) {
+  const job = state.job;
+  job.progress = p;
+  const ol = $("job-steps");
+  clear(ol);
+  p.steps.forEach((text, i) => {
+    const li = el("li", { text });
+    if (i === p.steps.length - 1) li.setAttribute("aria-current", "step");
+    ol.append(li);
+  });
+  show($("team-progress"), p.steps.length > 0);
+  $("job-meta").textContent = `${p.consultsMax ? `${consultsCount(p.consultsUsed, p.consultsMax)} · ` : ""}about ${elapsed} s`;
+  const current = p.steps.at(-1) ?? null;
+  const key = `${p.steps.length}:${current}`;
+  if (current && key !== job.lastStep) {
+    job.lastStep = key;
+    job.lastChange = Date.now();
+    $("job-status").textContent = current;
+  } else if (!job.stillSaid && Date.now() - job.lastChange >= STILL_WORKING_MS) {
+    job.stillSaid = true;
+    $("job-status").textContent = TEXT.stillWorking;
+  }
+}
+
+// After the run: the list collapses into a closed "Team steps (n)".
+function finishTeamProgress(body) {
+  const p = progressLines(body) ?? state.job?.progress;
+  if (p) renderTeamProgress(p, 0);
+  const ol = $("job-steps");
+  for (const li of ol.children) li.removeAttribute("aria-current");
+  const n = ol.children.length;
+  show($("team-progress"), false);
+  if (!n) return;
+  $("team-done-summary").textContent = teamStepsSummary(n);
+  $("team-done").append(ol);
+  $("team-done").open = false;
+  show($("team-done"));
+}
+
+function otherAgentsLink() {
+  const b = el("button", { className: "btn btn--link", text: "Other agents", attrs: { type: "button" } });
+  b.addEventListener("click", () => $("btn-back").click());
+  return b;
 }
 
 function poll(jobId, fails) {
@@ -314,18 +422,43 @@ function poll(jobId, fails) {
       $("job-status").textContent = TEXT.queued;
       return poll(jobId, 0);
     }
+    const team = !!state.job?.team;
     if (s === "running") {
-      $("job-status").textContent = running(Number(r.body.elapsedSeconds) || 0);
+      const elapsed = Number(r.body.elapsedSeconds) || 0;
+      const p = team ? progressLines(r.body) : null;
+      if (p) renderTeamProgress(p, elapsed);
+      else $("job-status").textContent = running(elapsed);
       return poll(jobId, 0);
     }
+    state.job = team ? { ...state.job, team: false } : state.job; // the hint returns to normal
     setBusy(false);
     setStatus(""); // the job is over: drop "This one will take a whileâ€¦"
+    const p = team ? progressLines(r.body) : null;
+    if (team && (s === "done" || s === "failed")) finishTeamProgress(r.body);
+    const consulted = team ? r.body.consulted : null;
+    const capped = !!p?.capReached;
+    const capMax = p?.consultsMax || state.limits.consultsMax;
+    const hasProposal = isId(r.body?.proposalId);
+    if (team && capped && !hasProposal && (s === "done" || s === "failed")) {
+      $("job-status").textContent = "";
+      if (s === "done" && typeof r.body.reply === "string") addMessage("assistant", r.body.reply);
+      const again = el("button", { className: "btn btn--secondary", text: "Try again", attrs: { type: "button" } });
+      again.addEventListener("click", () => {
+        hideAlert();
+        $("message").focus();
+      });
+      state.history.pop();
+      return showAlert(capNoProposal(capMax), [again, otherAgentsLink()]);
+    }
+    const notes = team ? { capNote: capped ? capNote(capMax) : null, missed: missedLine(consulted) } : null;
     if (s === "done") {
-      $("job-status").textContent = TEXT.finished;
+      $("job-status").textContent = team && hasProposal ? TEXT.teamFinished : TEXT.finished;
       const reply = typeof r.body.reply === "string" ? r.body.reply : "";
-      addMessage("assistant", reply);
+      const msg = addMessage("assistant", reply);
+      const line = team ? consultedLine(consulted) : null;
+      if (line) msg.parentElement.append(el("p", { className: "chat-msg__consulted", text: line }));
       state.history.push({ role: "assistant", text: reply });
-      if (isId(r.body.proposalId)) loadProposal(r.body.proposalId);
+      if (hasProposal) loadProposal(r.body.proposalId, notes);
       return;
     }
     if (s === "failed") {
@@ -338,7 +471,7 @@ function poll(jobId, fails) {
         $("message").focus();
       });
       showAlert(jobFailed(reason), [again]);
-      if (isId(r.body?.proposalId)) loadProposal(r.body.proposalId);
+      if (hasProposal) loadProposal(r.body.proposalId, notes);
       return;
     }
     $("job-status").textContent = "";
@@ -348,7 +481,7 @@ function poll(jobId, fails) {
 }
 
 // ---- proposal review and Approve ----------------------------------------------------------
-async function loadProposal(id) {
+async function loadProposal(id, notes = null) {
   let r;
   try {
     r = await api(`/api/proposals/${id}`);
@@ -360,7 +493,7 @@ async function loadProposal(id) {
     if (h !== true) showAlert(h);
     return;
   }
-  renderProposal(r.body);
+  renderProposal(r.body, notes);
 }
 
 function diffBlock(file) {
@@ -380,14 +513,30 @@ function diffBlock(file) {
   return el("pre", { className: "code-block", attrs: { tabindex: "0", "aria-label": `Diff of ${file.path}` } }, [code]);
 }
 
-function renderProposal(p) {
+function renderProposal(p, notes = null) {
   state.proposal = p;
   const files = Array.isArray(p.files) ? p.files : [];
+  // Notes for the reviewer: the server's own review warning (fixed text,
+  // length-capped), the consult cap, experts that didn't answer. Approve
+  // stays available: the owner reading the diff is the gate.
+  const list = [
+    typeof p.reviewWarning === "string" ? p.reviewWarning.slice(0, 300) : null,
+    notes?.capNote ?? null,
+    notes?.missed ?? missedLine(p.consulted),
+  ].filter(Boolean);
+  const box = $("proposal-notes-list");
+  clear(box);
+  for (const t of list) box.append(el("li", { text: t }));
+  show($("proposal-notes"), list.length > 0);
+  $("proposal-summary-label").textContent = TEXT.summaryLabel;
   $("proposal-summary").textContent = String(p.summary ?? "");
+  const consulted = consultedLine(p.consulted);
+  $("proposal-consulted").textContent = consulted ?? "";
+  show($("proposal-consulted"), !!consulted);
   $("proposal-count").textContent = `${plural(files.length, "file", "files")}:`;
-  const list = $("proposal-files");
-  clear(list);
-  for (const f of files) list.append(el("li", { text: `${f.path}, ${CHANGE_LABEL[f.change] ?? "changed"}` }));
+  const fileList = $("proposal-files");
+  clear(fileList);
+  for (const f of files) fileList.append(el("li", { text: `${f.path}, ${CHANGE_LABEL[f.change] ?? "changed"}` }));
   const diffs = $("proposal-diffs");
   clear(diffs);
   for (const f of files) {
@@ -478,10 +627,24 @@ async function reject() {
   }
 }
 
+// ---- header account slot (ux-spec § 6.1) ------------------------------------------------
+// The page already holds a verified session; signed out stays "Sign in".
+function showAccount(raw) {
+  const email = slotEmail(raw);
+  const slot = $("account-slot");
+  slot.querySelector(".account-slot__prefix")?.remove();
+  if (email) slot.insertBefore(el("span", { className: "account-slot__prefix visually-hidden", text: "Account: " }), $("account-slot-text"));
+  $("account-slot-text").textContent = email ?? "Account";
+}
+
 // ---- start --------------------------------------------------------------------------------
 function wire() {
   $("chat-form").addEventListener("submit", sendChat);
-  $("btn-task").addEventListener("click", runTask);
+  $("btn-task").addEventListener("click", () => runTask(false));
+  $("btn-team").addEventListener("click", () => runTask(true));
+  $("message").addEventListener("input", () => {
+    if (!$("message-error").hidden && $("message").value.trim()) clearFieldError();
+  });
   $("btn-new").addEventListener("click", () => state.agent && openChat(state.agent));
   $("btn-back").addEventListener("click", () => {
     stopPolling();
@@ -504,6 +667,7 @@ async function start() {
   wire();
   if (!getClient()) return gate({ text: TEXT.notSetUp });
   if (!(await accessToken())) return gate({ text: TEXT.signIn, link: { text: "Go to sign in", href: "/account/" } });
+  showAccount(await sessionEmail());
   loadAgents();
 }
 

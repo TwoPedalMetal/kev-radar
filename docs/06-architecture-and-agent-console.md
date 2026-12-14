@@ -102,6 +102,11 @@ GET|DELETE /api/proposals/:id ▶ proposals (DELETE = reject)
 - The background function must be idempotent (Netlify retries it twice on
   error, doc 02 § 3): mark the job "running" with `onlyIfMatch` before
   calling Claude.
+- **Team jobs** (design, proposed D68–D73): the orchestrator is open by
+  default, and "Run with the team" is the same background job with
+  `mode: "team"`, where the orchestrator can call `ask_expert` (read-only
+  nested expert turns, at most 6) before its one proposal. Design, limits,
+  costs and risks: [team-jobs-design.md](team-jobs-design.md).
 
 ## 4. Agents
 

@@ -7,7 +7,7 @@ import { buildSystemPrompt, findRoot, isAgentName, loadAgents, publicAgent } fro
 import { apiErrorInfo, buildTurn, makeClaude, streamChat, usableText } from "./claude.mjs";
 import { cleanCommitText, makeGitHub, readGitHubConfig } from "./github.mjs";
 import { checkPath } from "./paths.mjs";
-import { newId, proposalView } from "./proposals.mjs";
+import { cleanConsulted, newId, proposalView } from "./proposals.mjs";
 import { bumpCounter, Contention, keys, openStore, readCounter } from "./store.mjs";
 import { approveReady, chatReady, jobStartReady, siteOrigin, triggerSecret } from "./env.mjs";
 import { signJob } from "./jobs.mjs";
@@ -30,6 +30,7 @@ const capMessage = {
   jobs: `You've used today's ${L.JOBS_PER_DAY} background jobs. Try again tomorrow.`,
   minutes: `This month's ${L.JOB_MINUTES_PER_MONTH} background-job minutes are used.`,
   approvals: `All ${L.APPROVALS_TOTAL} approvals are used. No more changes can be published from this page.`,
+  team: `You've used today's ${L.TEAM_JOBS_PER_DAY} team runs. Try again tomorrow, or run a single agent.`,
 };
 const CHAT_TIMEOUT_TEXT = "That took too long. Use Run in background for longer questions.";
 // If a refund fails, the counter stays above the real use: the cap is then
@@ -40,14 +41,23 @@ const capHit = (which) => err(429, `cap_${which}`, capMessage[which]);
 export async function listAgents(_req, _context, deps = {}) {
   const agents = await agentsOrNull(deps);
   if (!agents) return unavailable("agents_missing", "Agent files are not available.");
-  return json(200, { agents: agents.map(publicAgent) });
+  // Numbers for the page's hint and messages, so none is typed in HTML.
+  const limits = { jobsPerDay: L.JOBS_PER_DAY, teamJobsPerDay: L.TEAM_JOBS_PER_DAY, consultsMax: L.TEAM_MAX_CONSULTS, teamLead: L.TEAM_LEAD };
+  return json(200, { agents: agents.map(publicAgent), limits });
 }
 
 // ---- chat / job input -------------------------------------------------------
-// { agent, messages: [{ role: "user"|"assistant", text }] }, last from the owner.
+// { agent, messages: [{ role: "user"|"assistant", text }], mode? }, last from
+// the owner. Exact keys; mode is "solo" (default) or "team" (lead only).
+const TURN_KEYS = new Set(["agent", "messages", "mode"]);
 export function parseTurn(body) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) throw new InputError("body");
+  for (const k of Object.keys(body)) if (!TURN_KEYS.has(k)) throw new InputError("key");
   const { agent, messages } = body;
+  const mode = body.mode === undefined ? "solo" : body.mode;
+  if (mode !== "solo" && mode !== "team") throw new InputError("mode");
   if (!isAgentName(agent)) throw new InputError("agent");
+  if (mode === "team" && agent !== L.TEAM_LEAD) throw new InputError("team lead");
   if (!Array.isArray(messages) || messages.length < 1 || messages.length > L.MAX_HISTORY_MESSAGES) throw new InputError("messages");
   let total = 0;
   const clean = messages.map((m) => {
@@ -58,7 +68,7 @@ export function parseTurn(body) {
   });
   if (total > L.MAX_HISTORY_CHARS) throw new InputError("too long");
   if (clean[clean.length - 1].role !== "user") throw new InputError("last");
-  return { agent, messages: clean };
+  return { agent, messages: clean, mode };
 }
 
 async function readTurn(req, agents) {
@@ -86,6 +96,7 @@ export async function chat(req, _context, deps = {}, t0 = Date.now()) {
   let turn, agent;
   try {
     ({ turn, agent } = await readTurn(req, agents));
+    if (turn.mode !== "solo") throw new InputError("chat is solo");
   } catch (e) {
     if (e instanceof InputError) return badRequest("That message can't be sent. Check its length and try again.");
     throw e;
@@ -152,31 +163,48 @@ export async function startJob(req, _context, user, deps = {}) {
   }
   const store = await openStore(deps);
   const now = new Date();
-  try {
-    const jobsToday = await bumpCounter(store, keys.jobsDay(now), L.JOBS_PER_DAY);
-    if (!jobsToday.ok) return capHit("jobs");
+  const team = turn.mode === "team";
+  // Order: jobs/day -> team-jobs/day (team only) -> job-minutes; a failure
+  // refunds the earlier bumps. After the trigger succeeds nothing is
+  // refunded here; the background function refunds unused minutes (S5).
+  const bumped = [];
+  const undo = async () => {
+    for (const [k, cap, by] of bumped.reverse()) {
+      try {
+        await bumpCounter(store, k, cap, -by);
+      } catch {
+        // see the note above capHit: a lost refund only reaches the cap sooner
+      }
+    }
+  };
+  const steps = [
+    ["jobs", keys.jobsDay(now), L.JOBS_PER_DAY, 1],
+    ...(team ? [["team", keys.teamJobsDay(now), L.TEAM_JOBS_PER_DAY, 1]] : []),
     // D36: reserve the job's full 10 minutes up front; unused minutes are
     // refunded when it ends, so parallel jobs can't overrun the month.
-    const minutes = await bumpCounter(store, keys.jobMinutes(now), L.JOB_MINUTES_PER_MONTH, L.JOB_RESERVE_MINUTES);
-    if (!minutes.ok) {
-      await bumpCounter(store, keys.jobsDay(now), L.JOBS_PER_DAY, -1);
-      return capHit("minutes");
+    ["minutes", keys.jobMinutes(now), L.JOB_MINUTES_PER_MONTH, L.JOB_RESERVE_MINUTES],
+  ];
+  try {
+    for (const [which, k, cap, by] of steps) {
+      const c = await bumpCounter(store, k, cap, by);
+      if (!c.ok) {
+        await undo();
+        return capHit(which);
+      }
+      bumped.push([k, cap, by]);
     }
   } catch (e) {
+    await undo();
     if (e instanceof Contention) return unavailable("busy", "Busy. Try again.");
     throw e;
   }
-  const refund = async () => {
-    try {
-      await bumpCounter(store, keys.jobsDay(now), L.JOBS_PER_DAY, -1);
-      await bumpCounter(store, keys.jobMinutes(now), L.JOB_MINUTES_PER_MONTH, -L.JOB_RESERVE_MINUTES);
-    } catch {
-      // see the note above capHit: a lost refund only reaches the cap sooner
-    }
-  };
+  const refund = undo;
   const jobId = newId();
   const createdAt = now.toISOString();
-  const job = { status: "queued", userId: user.id, createdAt, request: turn };
+  // Solo jobs store the request exactly as before; team jobs add the mode,
+  // which the background function reads from here only (S4).
+  const request = team ? turn : { agent: turn.agent, messages: turn.messages };
+  const job = { status: "queued", userId: user.id, createdAt, request };
   if (!(await store.create(keys.job(jobId), job))) {
     await refund();
     return unavailable("busy", "Busy. Try again.");
@@ -235,6 +263,7 @@ export async function jobStatus(_req, context, deps = {}) {
     await store.remove(key);
     return json(200, { status: "expired" });
   }
+  const team = job.request?.mode === "team";
   if (job.status === "done" || job.status === "failed") {
     // The result is returned once, then deleted (docs/06 § 3).
     await store.remove(key);
@@ -243,10 +272,23 @@ export async function jobStatus(_req, context, deps = {}) {
       reply: job.reply ?? null,
       proposalId: job.proposalId ?? null,
       error: job.error ? { code: String(job.error.code ?? "failed"), message: String(job.error.message ?? "") } : null,
+      ...(team ? { mode: "team", progress: progressView(job.progress), consulted: cleanConsulted(job.consulted), usage: usageView(job.usage) } : {}),
     });
   }
+  if (team && job.status === "running") return json(200, { status: job.status, elapsedSeconds: elapsed, mode: "team", progress: progressView(job.progress) });
   return json(200, { status: job.status, elapsedSeconds: elapsed });
 }
+
+// Fixed server-built strings only; the newest TEAM_PROGRESS_RETURNED.
+const nonNegInt = (v) => (Number.isInteger(v) && v >= 0 ? v : 0);
+function progressView(p) {
+  const steps = (Array.isArray(p?.steps) ? p.steps : [])
+    .map((s) => s?.text)
+    .filter((t) => typeof t === "string" && t.length > 0 && t.length <= 120)
+    .slice(-L.TEAM_PROGRESS_RETURNED);
+  return { steps, consultsUsed: nonNegInt(p?.consultsUsed), consultsMax: nonNegInt(p?.consultsMax) || L.TEAM_MAX_CONSULTS, capReached: p?.capReached === true };
+}
+const usageView = (u) => ({ input: nonNegInt(u?.input), output: nonNegInt(u?.output), cacheRead: nonNegInt(u?.cacheRead), cacheWrite: nonNegInt(u?.cacheWrite) });
 
 // ---- Approve recovery (G2) ---------------------------------------------------
 // An Approve that was cut off (timeout, lost response) leaves the proposal
@@ -308,7 +350,9 @@ export async function proposal(req, context, deps = {}, t0 = Date.now()) {
 export function commitMessage(p) {
   const summary = cleanCommitText(String(p.summary ?? "").split("\n")[0], 72) || "Approved change";
   const agent = cleanCommitText(p.agent, 64);
-  return `Agents page: ${summary}\n\nApproved proposal ${p.id} by agent ${agent}.`;
+  const consulted = [...new Set(cleanConsulted(p.consulted).map((c) => c.agent))];
+  const line = consulted.length ? `\nConsulted: ${cleanCommitText(consulted.join(", "), 400)}.` : "";
+  return `Agents page: ${summary}\n\nApproved proposal ${p.id} by agent ${agent}.${line}`;
 }
 
 // ---- POST /api/approve { proposalId } --------------------------------------

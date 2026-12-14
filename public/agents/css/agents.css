@@ -1,6 +1,27 @@
 /* Agents page only (D29: loaded from public/agents/css/). Uses the copied tokens. */
-.site-header__inner { flex-wrap: wrap; }
-#btn-signout { margin-left: auto; }
+.site-header__inner { flex-wrap: wrap; column-gap: var(--space-2); row-gap: var(--space-2); }
+/* Account slot (ux-spec § 6.1), this page's own copy of the site rule (D29).
+   DOM order: brand, nav, slot, Sign out. Phones: brand + slot on row one, nav below.
+   Truncation is CSS only; the whole email is in the DOM. */
+.site-header__inner .brand { order: 1; }
+.site-header__inner .account-slot { order: 2; margin-inline-start: auto; }
+.site-header__inner #btn-signout { order: 3; }
+.site-header__inner .site-nav { order: 4; flex: 1 0 100%; }
+.account-slot {
+  display: inline-flex; align-items: center; min-width: 0; max-width: 9rem;
+  min-height: var(--target-primary); padding: 0 var(--space-3);
+  color: var(--color-text); text-decoration: none;
+  border-radius: var(--radius-pill); border: 2px solid transparent;
+  transition: background-color var(--motion-fast) var(--motion-ease);
+}
+.account-slot:hover { background: var(--color-surface-2); text-decoration: underline; }
+.account-slot__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (min-width: 48rem) {
+  .site-header__inner { column-gap: var(--space-5); }
+  .site-header__inner .site-nav { order: 2; flex: 0 1 auto; }
+  .site-header__inner .account-slot { order: 3; max-width: 20rem; }
+  .site-header__inner #btn-signout { order: 4; }
+}
 .agent-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }
 .agent-list .card { display: flex; flex-direction: column; gap: var(--space-2); height: 100%; }
 .agent-list .card .btn { margin-top: auto; align-self: flex-start; }
@@ -28,3 +49,14 @@
 #proposal-diffs summary { overflow-wrap: anywhere; }
 #proposal-diffs .disclosure > pre { margin: var(--space-3); max-width: calc(100% - 2 * var(--space-3)); }
 #view-gate a { color: var(--color-link); display: inline-block; min-height: var(--target-primary); padding: var(--space-2) 0; }
+/* Team mode (ux-spec § 6.4): plain ordered list of server-built steps. */
+.team-progress { margin: var(--space-3) 0; }
+.team-progress h3 { margin: 0 0 var(--space-2); font-size: var(--text-base, 1rem); }
+.team-steps { margin: 0 0 var(--space-2); padding-inline-start: var(--space-5); display: grid; gap: var(--space-1); }
+.team-steps li { overflow-wrap: anywhere; }
+.team-steps li[aria-current="step"] { font-weight: var(--weight-semibold); }
+.team-done { margin: var(--space-3) 0; }
+.chat-msg__consulted { margin: var(--space-2) 0 0; font-size: var(--text-sm); color: var(--color-text-muted); overflow-wrap: anywhere; }
+.proposal-label { margin: 0; font-size: var(--text-sm); color: var(--color-text-muted); }
+#proposal-notes ul { margin: 0; padding-inline-start: var(--space-5); }
+#proposal-consulted { overflow-wrap: anywhere; }

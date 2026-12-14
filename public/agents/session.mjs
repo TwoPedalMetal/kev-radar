@@ -35,6 +35,20 @@ export async function accessToken() {
   }
 }
 
+// The signed-in email for the header slot, or null. Only user.email is read;
+// the caller checks its shape and shows it with textContent.
+export async function sessionEmail() {
+  const sb = getClient();
+  if (!sb) return null;
+  try {
+    const { data } = await sb.auth.getSession();
+    const e = data?.session?.user?.email;
+    return typeof e === "string" ? e : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function signOut() {
   const sb = getClient();
   if (!sb) return;

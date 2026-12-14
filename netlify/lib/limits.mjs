@@ -45,3 +45,27 @@ export const PROPOSAL_MAX_FILES = 20;
 export const PROPOSAL_FILE_MAX_BYTES = 100 * 1024;
 export const PROPOSAL_TOTAL_MAX_BYTES = 300 * 1024;
 export const PROPOSAL_SUMMARY_MAX = 1_000;
+
+// Team jobs (docs/team-jobs-design.md § 5, D68-D73; Snake's review 2026-12-14).
+// A team job is one background job (inside JOBS_PER_DAY and the job-minutes
+// budget) in which the orchestrator may consult experts with ask_expert.
+export const TEAM_LEAD = "orchestrator"; // the only agent allowed mode "team"; never a consult target
+export const TEAM_JOBS_PER_DAY = 5; // own Blobs counter, inside JOBS_PER_DAY (owner, 2026-12-14)
+export const TEAM_MAX_CONSULTS = 6; // per job, counted at dispatch (S1)
+export const TEAM_CONSULT_CONCURRENCY = 3;
+export const CONSULT_DEADLINE_MS = 90_000; // per consult, combined with the job signal
+export const TEAM_FINAL_RESERVE_MS = 180_000; // kept for the orchestrator to write the proposal
+export const CONSULT_MAX_TOKENS = 8_000;
+export const CONSULT_MAX_TOOL_ROUNDS = 4;
+export const CONSULT_EFFORT = "medium";
+export const CONSULT_MAX_RETRIES = 2; // SDK retries inside the consult deadline (S3)
+export const CONSULT_QUESTION_MAX_CHARS = 12_000;
+export const CONSULT_REPLY_MAX_CHARS = 12_000;
+export const TEAM_PROGRESS_MAX_STEPS = 30; // stored
+export const TEAM_PROGRESS_RETURNED = 10; // returned while running
+export const TEAM_FINAL_ROUNDS = 2; // after the budget is reached: propose, then summarise
+// Per-job spend cap (S2): running total of every call's usage, priced as if
+// every token were Opus 5.5 (the dearest model), so it over- rather than
+// under-counts. USD per million tokens.
+export const TEAM_SPEND_CAP_USD = 4;
+export const PRICE_PER_MTOK = Object.freeze({ input: 4, output: 20, cacheRead: 0.4, cacheWrite: 5 });
