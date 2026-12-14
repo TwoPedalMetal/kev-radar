@@ -19,6 +19,12 @@ export const MAX_KEY_CHARS = 64;
 export const ANSWER_CODES = Object.freeze(["yes", "no", "unsure"]);
 export const MAX_VENDORS_BYTES = 16384; // exclusive, as in the CHECK
 export const MAX_ANSWERS_BYTES = 65536; // exclusive
+// Radar filters saved with a list (migration 20261214000100). Fixed keys and
+// values only; the UI and the tests read these so they cannot drift apart.
+export const ALLOWED_SORTS = Object.freeze(["newest", "dueDate"]); // #sort option values
+export const ALLOWED_ADDED_DAYS = Object.freeze([0, 30, 90]); // #added values as numbers; 0 = any time
+export const DEFAULT_FILTERS = Object.freeze({ sort: "newest", addedDays: 0, ransomwareOnly: false });
+export const MAX_FILTERS_BYTES = 256; // exclusive, as in the CHECK
 export const MAX_LOCAL_LISTS = 20;
 export const MAX_NAME_CHARS = 60;
 export const LISTS_KEY = "kevradar.savedLists.v1";
@@ -37,6 +43,7 @@ export const MESSAGES = Object.freeze({
   name: `Give the list a name of 1 to ${MAX_NAME_CHARS} characters, with no line breaks.`,
   vendors: `Each vendor name must be 1 to ${MAX_VENDOR_CHARS} characters with no line breaks.`,
   answers: "Checklist answers must be Yes, No or Not sure.",
+  filters: "Those filters can't be saved. Pick a sort order, an Added window and the ransomware switch from the Radar's own controls.",
   content: "Some vendor names or checklist answers aren't allowed. Check that names are plain text and answers are Yes, No or Not sure, then save again.",
   limit: `You can keep up to ${MAX_LOCAL_LISTS} lists in this browser. Remove one, then save again.`,
   notSignedIn: "Sign in to save to your account.",
@@ -86,14 +93,44 @@ export function validatePicks(picks) {
   return { vendors: [...vendors], answers: { ...answers } };
 }
 
+// Filters: undefined or null means the defaults (older lists have none). A
+// given object must have only the known keys, each from its fixed set; the
+// result always has all three keys. Rejects rather than repairs.
+export function validateFilters(filters) {
+  if (filters === undefined || filters === null) return { ...DEFAULT_FILTERS };
+  if (!isPlainObject(filters)) throw new SavedListError("filters");
+  for (const k of Object.keys(filters)) {
+    if (!Object.hasOwn(DEFAULT_FILTERS, k)) throw new SavedListError("filters");
+  }
+  const sort = filters.sort === undefined ? DEFAULT_FILTERS.sort : filters.sort;
+  const addedDays = filters.addedDays === undefined ? DEFAULT_FILTERS.addedDays : filters.addedDays;
+  const ransomwareOnly = filters.ransomwareOnly === undefined ? DEFAULT_FILTERS.ransomwareOnly : filters.ransomwareOnly;
+  if (!ALLOWED_SORTS.includes(sort)) throw new SavedListError("filters");
+  if (!ALLOWED_ADDED_DAYS.includes(addedDays)) throw new SavedListError("filters");
+  if (typeof ransomwareOnly !== "boolean") throw new SavedListError("filters");
+  const out = { sort, addedDays, ransomwareOnly };
+  if (bytes(out) >= MAX_FILTERS_BYTES) throw new SavedListError("filters");
+  return out;
+}
+
+// True when the database has no `filters` column yet (migration not applied):
+// Postgres 42703 (undefined column) on select, PostgREST PGRST204 (column not
+// in the schema cache) on write.
+export function isMissingFiltersColumn(err) {
+  const code = String(err?.code ?? "");
+  const text = `${err?.message ?? ""} ${err?.details ?? ""} ${err?.hint ?? ""}`;
+  return (code === "42703" || code === "PGRST204") && /filters/i.test(text);
+}
+
 // Map a Supabase/PostgREST error to a user-facing SavedListError. Raw server
 // text is never shown (it can name tables and constraints).
 export function mapError(err) {
   if (err instanceof SavedListError) return err;
   const code = String(err?.code ?? "");
   const text = `${err?.message ?? ""} ${err?.details ?? ""}`;
-  if (code === "23514" || /saved_stacks_size_check/.test(text)) {
+  if (code === "23514" || /saved_stacks_(size|filters)_check/.test(text)) {
     // 23514 = check_violation. Size cap vs content rule.
+    if (/saved_stacks_filters_check/.test(text)) return new SavedListError("filters");
     if (/saved_stacks_content_check/.test(text)) return new SavedListError("content");
     if (/saved_stacks_shape_check/.test(text)) return new SavedListError("generic");
     return new SavedListError("size");
@@ -125,6 +162,12 @@ export function createSavedLists({ storage, supabase = null, user = null } = {})
   };
 
   const isOptedIn = () => Boolean(userId) && readRaw(optKey) === "1";
+  // Fail-safe if the database migration isn't applied yet: the first
+  // "no filters column" error flips this, and this session then reads and
+  // writes without filters (the vendors and answers still save). save()
+  // reports it as filtersSaved: false so the UI can say so.
+  let filtersSupported = true;
+
   const remote = () => Boolean(userId && supabase && isOptedIn());
 
   function setOptIn(on) {
@@ -147,7 +190,9 @@ export function createSavedLists({ storage, supabase = null, user = null } = {})
         if (!isPlainObject(item) || typeof item.id !== "string" || item.id.length === 0 || item.id.length > 64) continue;
         const name = validateName(item.name);
         const picks = validatePicks(item);
-        out.push({ id: item.id, name, ...picks, updatedAt: Number.isFinite(item.updatedAt) ? item.updatedAt : 0 });
+        let filters = { ...DEFAULT_FILTERS };
+        try { filters = validateFilters(item.filters); } catch { /* bad or missing filters: defaults, keep the list */ }
+        out.push({ id: item.id, name, ...picks, filters, updatedAt: Number.isFinite(item.updatedAt) ? item.updatedAt : 0 });
       } catch { /* drop the bad entry */ }
     }
     return out.slice(0, MAX_LOCAL_LISTS);
@@ -159,15 +204,22 @@ export function createSavedLists({ storage, supabase = null, user = null } = {})
 
   async function list() {
     if (!remote()) return readLocal();
+    const read = (cols) => supabase.from("saved_stacks").select(cols).eq("user_id", userId).maybeSingle();
     let res;
     try {
-      res = await supabase.from("saved_stacks").select("vendors, answers, updated_at").eq("user_id", userId).maybeSingle();
+      res = await read(filtersSupported ? "vendors, answers, filters, updated_at" : "vendors, answers, updated_at");
+      if (res?.error && filtersSupported && isMissingFiltersColumn(res.error)) {
+        filtersSupported = false;
+        res = await read("vendors, answers, updated_at");
+      }
     } catch (e) { throw mapError(e); }
     if (res?.error) throw mapError(res.error);
     if (!res?.data) return [];
     try {
       const picks = validatePicks(res.data);
-      return [{ id: REMOTE_ID, name: "Saved to my account", ...picks, updatedAt: Date.parse(res.data.updated_at) || 0 }];
+      let filters = { ...DEFAULT_FILTERS };
+      try { filters = validateFilters(res.data.filters); } catch { /* defaults */ }
+      return [{ id: REMOTE_ID, name: "Saved to my account", ...picks, filters, updatedAt: Date.parse(res.data.updated_at) || 0 }];
     } catch { return []; } // a row that fails our own rules is ignored, not shown
   }
 
@@ -177,20 +229,28 @@ export function createSavedLists({ storage, supabase = null, user = null } = {})
   async function save(name, picks) {
     const cleanName = validateName(name);
     const clean = validatePicks(picks);
+    const filters = validateFilters(picks?.filters);
     if (remote()) {
+      const write = (withFilters) => supabase.from("saved_stacks").upsert(
+        { user_id: userId, vendors: clean.vendors, answers: clean.answers, ...(withFilters ? { filters } : {}) },
+        { onConflict: "user_id" },
+      );
       let res;
+      let filtersSaved = filtersSupported;
       try {
-        res = await supabase.from("saved_stacks").upsert(
-          { user_id: userId, vendors: clean.vendors, answers: clean.answers },
-          { onConflict: "user_id" },
-        );
+        res = await write(filtersSupported);
+        if (res?.error && filtersSupported && isMissingFiltersColumn(res.error)) {
+          filtersSupported = false;
+          filtersSaved = false;
+          res = await write(false);
+        }
       } catch (e) { throw mapError(e); }
       if (res?.error) throw mapError(res.error);
-      return { id: REMOTE_ID, name: "Saved to my account", ...clean };
+      return { id: REMOTE_ID, name: "Saved to my account", ...clean, filters, filtersSaved };
     }
     const lists = readLocal();
     const i = lists.findIndex((l) => l.name.toLowerCase() === cleanName.toLowerCase());
-    const entry = { id: i >= 0 ? lists[i].id : newId(), name: cleanName, ...clean, updatedAt: Date.now() };
+    const entry = { id: i >= 0 ? lists[i].id : newId(), name: cleanName, ...clean, filters, updatedAt: Date.now() };
     if (i >= 0) lists[i] = entry;
     else {
       if (lists.length >= MAX_LOCAL_LISTS) throw new SavedListError("limit");

@@ -1,5 +1,6 @@
 // Exposure checklist and visitor saved-list flows (D55, D56; ux-spec 1.7, 1.9).
 import { test, expect, openRadar, pickVendor, axeViolations } from "./fixtures.mjs";
+import { SUPABASE_URL } from "../public/js/config.mjs";
 import { wrap } from "./feed.mjs";
 
 const e = (cve, product, extra = {}) => ({
@@ -110,5 +111,106 @@ test.describe("visitor saved list (D55, P16)", () => {
     await page.getByRole("button", { name: "Save list" }).click();
     await page.getByRole("button", { name: "Not now" }).click();
     expect(await page.evaluate(KEYS)).toEqual([]);
+  });
+});
+
+// ---- saved filters (ux-spec 6.3) ----
+const LISTS_KEY = "kevradar.savedLists.v1";
+const SAVED_WITH = "Saved with: ransomware use confirmed only, added in the last 90 days, sorted by CISA federal due date, latest first.";
+
+test.describe("saved filters (ux-spec 6.3)", () => {
+  test.beforeEach(async ({ net }) => { net.setFeed({ body: JSON.stringify(FEED) }); });
+
+  test("save with filters, reload: controls restored and summary shown; edits don't change the summary", async ({ page }) => {
+    await openRadar(page);
+    await pickVendor(page, "Fortinet");
+    await page.locator("#sort").selectOption("dueDate");
+    await page.locator("#added").selectOption("90");
+    await page.locator("#ransomware-only").check();
+    await page.getByRole("button", { name: "Save list" }).click();
+    await page.getByRole("button", { name: "Save list" }).last().click();
+    await expect(page.getByText("List saved in this browser.")).toBeVisible();
+    await expect(page.locator(".saved-panel__filters")).toHaveText(SAVED_WITH);
+
+    await page.locator("#sort").selectOption("newest"); // never saves by itself
+    await expect(page.locator(".saved-panel__filters")).toHaveText(SAVED_WITH);
+
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Remove Fortinet" })).toBeVisible();
+    await expect(page.locator("#sort")).toHaveValue("dueDate");
+    await expect(page.locator("#added")).toHaveValue("90");
+    await expect(page.locator("#ransomware-only")).toBeChecked();
+    await expect(page.locator(".saved-panel__filters")).toHaveText(SAVED_WITH);
+    await expect(page.locator("#announce")).toHaveText(
+      "Saved list loaded: 1 vendor. Ransomware use confirmed only, added in the last 90 days, sorted by CISA federal due date, latest first.");
+    expect(await axeViolations(page)).toEqual([]);
+  });
+
+  test("an older saved list without filters restores the defaults", async ({ page }) => {
+    await page.addInitScript(([k]) => {
+      localStorage.setItem(k, JSON.stringify([{ id: "a1", name: "My list", vendors: ["Fortinet"], answers: {}, updatedAt: 1 }]));
+    }, [LISTS_KEY]);
+    await openRadar(page);
+    await expect(page.getByRole("button", { name: "Remove Fortinet" })).toBeVisible();
+    await expect(page.locator("#sort")).toHaveValue("newest");
+    await expect(page.locator("#added")).toHaveValue("0");
+    await expect(page.locator("#ransomware-only")).not.toBeChecked();
+    await expect(page.locator(".saved-panel__filters")).toHaveText("Saved with: no filters, sorted by newest added.");
+    await expect(page.getByRole("alert")).toHaveCount(0);
+  });
+
+  test("a saved list with invalid filter values falls back to defaults silently", async ({ page }) => {
+    await page.addInitScript(([k]) => {
+      localStorage.setItem(k, JSON.stringify([{ id: "a1", name: "My list", vendors: ["Fortinet"], answers: {}, updatedAt: 1,
+        filters: { sort: "<b>x</b>", addedDays: 7, ransomwareOnly: "yes" } }]));
+    }, [LISTS_KEY]);
+    await openRadar(page);
+    await expect(page.locator("#sort")).toHaveValue("newest");
+    await expect(page.locator("#added")).toHaveValue("0");
+    await expect(page.locator(".saved-panel__filters")).toHaveText("Saved with: no filters, sorted by newest added.");
+  });
+
+  // Signed-in: a stored session plus a fake supabase-js (the fixture's Supabase answer is a 401).
+  const KEY = `sb-${new URL(SUPABASE_URL).hostname.split(".")[0]}-auth-token`;
+  async function signedIn(page, { migrated }) {
+    await page.addInitScript(([k]) => {
+      localStorage.setItem(k, JSON.stringify({ access_token: "x.y.z", refresh_token: "r", expires_at: 1, token_type: "bearer", user: { id: "u1", email: "a@example.com" } }));
+    }, [KEY]);
+    const lib = `window.supabase = { createClient: () => ({
+      auth: { getUser: async () => ({ data: { user: { id: "u1", email: "a@example.com" } }, error: null }),
+              getSession: async () => ({ data: { session: null }, error: null }),
+              onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) },
+      from: () => ({
+        select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }),
+        upsert: async (row) => (${migrated ? "{ error: null }" : '"filters" in row ? { error: { code: "PGRST204", message: "Could not find the \'filters\' column of \'saved_stacks\' in the schema cache" } } : { error: null }'}),
+      }) }) };`;
+    await page.route("**/vendor/supabase-js-*/supabase.js", (r) => r.fulfill({ contentType: "text/javascript", body: lib }));
+  }
+
+  test("account save without the migration: vendors saved, short note shown, no filter summary", async ({ page }) => {
+    await signedIn(page, { migrated: false });
+    await openRadar(page);
+    await pickVendor(page, "Fortinet");
+    const box = page.getByLabel("Save my list to my account");
+    await expect(box).toBeVisible();
+    await box.uncheck();
+    await box.check();
+    await expect(page.getByText("List saved to your account.")).toBeVisible();
+    await expect(page.getByText("Your filter choices weren't saved to your account yet. Your vendors and answers were.")).toBeVisible();
+    await expect(page.locator(".saved-panel__filters")).toHaveCount(0);
+    expect(await axeViolations(page)).toEqual([]);
+  });
+
+  test("account save with the migration applied shows the summary and no note", async ({ page }) => {
+    await signedIn(page, { migrated: true });
+    await openRadar(page);
+    await pickVendor(page, "Fortinet");
+    await page.locator("#ransomware-only").check();
+    const box = page.getByLabel("Save my list to my account");
+    await box.uncheck();
+    await box.check();
+    await expect(page.locator(".saved-panel__filters")).toHaveText("Saved with: ransomware use confirmed only, sorted by newest added.");
+    await expect(page.getByText("weren't saved to your account")).toHaveCount(0);
+    expect(await axeViolations(page)).toEqual([]);
   });
 });
