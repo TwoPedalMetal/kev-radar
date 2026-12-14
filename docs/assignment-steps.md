@@ -32,7 +32,7 @@ differs from KEV Radar, this file says what we do instead.
 | 9 | Brains and personalities → `docs/agent-brains.md` | Done (PR #6) |
 | 10 | Interview the experts | **Interviews done** (Gordon, Lara, Snake, Faith); screenshots to take |
 | 11 | Login: Supabase email/password + Google, one super admin | **Done** (PR #26; SQL applied and admin promoted 2026-12-13). Left: the `rls_auto_enable` revoke, and Site URL/redirect URLs (step 13) |
-| 12 | Orchestrator builds the app | To do |
+| 12 | Orchestrator builds the app | **In progress**: PR A (Radar, sign-in, How it works, Resources, `netlify.toml`, tests) open; PR B (Agents page, functions) next. Plan: [step-12-plan.md](step-12-plan.md) |
 | 13 | Deploy on Netlify, add keys | To do |
 | 14 | Test on phone and desktop | To do |
 | 15 | Change the live app from the Agents page | To do |

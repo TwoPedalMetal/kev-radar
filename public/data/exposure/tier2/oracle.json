@@ -1,0 +1,21 @@
+{
+  "vendor": "Oracle",
+  "reviewed": "2026-12-13",
+  "questions": [
+    {
+      "id": "oracle-java-applets-web-start",
+      "text": "Does any computer run Java applets or Java Web Start programs, for example through the Java plug-in in a web browser?",
+      "help": "Oracle says these flaws can be exploited only through untrusted Java applets or Java Web Start apps, typically when someone visits a malicious web page. Java used only by desktop or server programs is outside them.",
+      "setsAsideWhenNo": [
+        "CVE-2013-0422",
+        "CVE-2013-0431",
+        "CVE-2013-2465"
+      ],
+      "sources": [
+        "https://www.oracle.com/security-alerts/alert-cve-2013-0422.html",
+        "https://www.oracle.com/security-alerts/javacpufeb2013.html",
+        "https://www.oracle.com/security-alerts/javacpujun2013.html"
+      ]
+    }
+  ]
+}

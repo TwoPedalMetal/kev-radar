@@ -1,0 +1,47 @@
+{
+  "vendor": "Fortinet",
+  "reviewed": "2026-12-13",
+  "questions": [
+    {
+      "id": "fortinet-fortios-sslvpn",
+      "text": "Is SSL-VPN (web or tunnel mode) enabled on any FortiGate or FortiProxy?",
+      "help": "Check VPN > SSL-VPN Settings. Turning off only web mode is not enough: Fortinet's workaround is to disable SSL-VPN entirely.",
+      "setsAsideWhenNo": ["CVE-2024-21762", "CVE-2023-27997", "CVE-2022-42475"],
+      "sources": [
+        "https://fortiguard.fortinet.com/psirt/FG-IR-24-015",
+        "https://fortiguard.fortinet.com/psirt/FG-IR-23-097",
+        "https://fortiguard.fortinet.com/psirt/FG-IR-22-398"
+      ]
+    },
+    {
+      "id": "fortinet-admin-gui-untrusted",
+      "text": "Can the web admin page of any FortiGate, FortiProxy or FortiSwitchManager be reached from the internet or an untrusted network such as guest Wi-Fi?",
+      "help": "Answer No only if HTTP/HTTPS admin access is disabled on those interfaces or limited to trusted addresses (local-in policy or trusted hosts).",
+      "setsAsideWhenNo": ["CVE-2024-55591", "CVE-2022-40684"],
+      "sources": [
+        "https://fortiguard.fortinet.com/psirt/FG-IR-24-535",
+        "https://fortiguard.fortinet.com/psirt/FG-IR-22-377"
+      ]
+    },
+    {
+      "id": "fortinet-fortios-security-fabric",
+      "text": "Is Security Fabric enabled on any FortiGate or FortiProxy?",
+      "help": "Check System > Fabric Management, or run 'show system csf' in the CLI. Fortinet's workaround for this flaw is to disable it.",
+      "setsAsideWhenNo": ["CVE-2025-24472"],
+      "sources": [
+        "https://fortiguard.fortinet.com/psirt/FG-IR-24-535",
+        "https://nvd.nist.gov/vuln/detail/CVE-2025-24472"
+      ]
+    },
+    {
+      "id": "fortinet-fortios-private-data-encryption-off",
+      "text": "Is the 'private-data-encryption' setting left off (the default) on any FortiGate?",
+      "help": "When it is off, passwords saved in the configuration use a key built into FortiOS, so anyone with a config file or unprotected backup can decrypt them. Answer No only if it is on everywhere; change passwords saved before.",
+      "setsAsideWhenNo": ["CVE-2019-6693"],
+      "sources": [
+        "https://fortiguard.fortinet.com/psirt/FG-IR-19-007",
+        "https://nvd.nist.gov/vuln/detail/CVE-2019-6693"
+      ]
+    }
+  ]
+}

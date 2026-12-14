@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Signing you in · KEV Radar</title>
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <link rel="stylesheet" href="/agents/callback/callback.css">
+  <script src="/vendor/supabase-js-2.119.2/supabase.js"></script>
+  <script type="module" src="/agents/callback/callback.mjs"></script>
+</head>
+<body>
+  <main id="main">
+    <h1 id="heading" tabindex="-1">Signing you in</h1>
+    <p class="status" id="status" role="status" aria-live="polite">Finishing sign-in…</p>
+    <div class="alert" id="alert" role="alert" hidden><p id="alert-text"></p></div>
+
+    <form id="form-recovery" novalidate>
+      <div id="recovery" hidden>
+        <div class="field">
+          <label class="field__label" for="new-password">New password</label>
+          <p class="field__hint" id="new-password-hint">At least 8 characters.</p>
+          <input class="input" id="new-password" name="new-password" type="password" autocomplete="new-password" minlength="8" required aria-describedby="new-password-hint new-password-error">
+          <p class="field__error" id="new-password-error" hidden></p>
+        </div>
+        <div class="field">
+          <label><input id="show-password" type="checkbox"> Show password</label>
+        </div>
+        <button class="btn btn--primary" id="btn-save" type="submit">Save new password</button>
+      </div>
+    </form>
+
+    <p id="links" hidden>
+      <a id="continue" href="/" hidden>Continue</a>
+      <a data-link="signin" href="/account/" hidden>Go to sign in</a>
+      <a data-link="reset" href="/account/" hidden>Request a new reset link</a>
+      <a data-link="home" href="/" hidden>Back to the Radar</a>
+    </p>
+  </main>
+</body>
+</html>

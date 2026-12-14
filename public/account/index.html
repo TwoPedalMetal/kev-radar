@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Account · KEV Radar</title>
+  <meta name="description" content="Sign in to KEV Radar to keep your vendor list across devices.">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <script src="/vendor/supabase-js-2.119.2/supabase.js"></script>
+  <script type="module" src="/account/account.mjs"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="site-header">
+    <div class="site-header__inner">
+      <a class="brand" href="/">KEV Radar</a>
+      <nav class="site-nav" aria-label="Main">
+        <ul>
+          <li><a href="/">Radar</a></li>
+          <li><a href="/how-it-works/">How it works</a></li>
+          <li><a href="/resources/">Resources</a></li>
+          <li><a href="/account/" aria-current="page">Account</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="page prose" tabindex="-1">
+    <h1>Account</h1>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+    <div class="alert alert--error" id="alert" role="alert" tabindex="-1" hidden><p id="alert-text"></p></div>
+
+    <section id="view-loading" aria-labelledby="h-loading">
+      <h2 id="h-loading" class="visually-hidden">Loading</h2>
+      <p>Checking whether you're signed in…</p>
+    </section>
+
+    <section id="view-not-configured" aria-labelledby="h-not-configured" hidden>
+      <h2 id="h-not-configured">Sign-in isn't turned on yet</h2>
+      <p>KEV Radar works without an account. Sign-in and saved lists across devices will appear here once they're set up.</p>
+      <p><a href="/">Back to the Radar</a></p>
+    </section>
+
+    <section id="view-signin" aria-labelledby="h-signin" hidden>
+      <h2 id="h-signin">Sign in</h2>
+      <form id="form-signin" novalidate>
+        <div class="field">
+          <label class="field__label" for="signin-email">Email</label>
+          <input class="input" id="signin-email" name="email" type="email" autocomplete="username" inputmode="email" required aria-describedby="signin-email-error">
+          <p class="field__error" id="signin-email-error" hidden></p>
+        </div>
+        <div class="field">
+          <label class="field__label" for="signin-password">Password</label>
+          <input class="input" id="signin-password" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <button class="btn btn--primary" type="submit">Sign in</button>
+      </form>
+      <p><button class="btn btn--secondary" id="btn-google" type="button">Continue with Google</button></p>
+      <p>
+        <button class="btn btn--link" type="button" data-view="signup">Create an account</button>
+        <button class="btn btn--link" type="button" data-view="forgot">Forgot your password?</button>
+      </p>
+    </section>
+
+    <section id="view-signup" aria-labelledby="h-signup" hidden>
+      <h2 id="h-signup">Create an account</h2>
+      <div class="alert alert--info" id="signups-closed" tabindex="-1" hidden><p>New accounts aren't open yet. You can still use KEV Radar without one.</p></div>
+      <form id="form-signup" novalidate>
+        <div class="field">
+          <label class="field__label" for="signup-email">Email</label>
+          <input class="input" id="signup-email" name="email" type="email" autocomplete="username" inputmode="email" required aria-describedby="signup-email-error">
+          <p class="field__error" id="signup-email-error" hidden></p>
+        </div>
+        <div class="field">
+          <label class="field__label" for="signup-password">Password</label>
+          <p class="field__hint" id="signup-password-hint">At least 8 characters.</p>
+          <input class="input" id="signup-password" name="password" type="password" autocomplete="new-password" minlength="8" required aria-describedby="signup-password-hint signup-password-error">
+          <p class="field__error" id="signup-password-error" hidden></p>
+        </div>
+        <div class="field">
+          <label><input id="signup-show" type="checkbox" data-show-password="signup-password"> Show password</label>
+        </div>
+        <button class="btn btn--primary" id="btn-signup" type="submit">Create account</button>
+      </form>
+      <p>You don't need an account to use KEV Radar. An account only lets you save your list across devices.</p>
+      <p><button class="btn btn--link" type="button" data-view="signin">I already have an account</button></p>
+    </section>
+
+    <section id="view-signup-sent" aria-labelledby="h-signup-sent" hidden>
+      <h2 id="h-signup-sent" tabindex="-1">Check your inbox.</h2>
+      <p>Open the confirmation link in the email to finish. It may take a few minutes. Check spam if you don't see it.</p>
+      <p><button class="btn btn--secondary" type="button" data-view="signin">Back to sign in</button></p>
+    </section>
+
+    <section id="view-forgot" aria-labelledby="h-forgot" hidden>
+      <h2 id="h-forgot">Reset your password</h2>
+      <form id="form-forgot" novalidate>
+        <div class="field">
+          <label class="field__label" for="forgot-email">Email</label>
+          <input class="input" id="forgot-email" name="email" type="email" autocomplete="username" inputmode="email" required aria-describedby="forgot-email-error">
+          <p class="field__error" id="forgot-email-error" hidden></p>
+        </div>
+        <button class="btn btn--primary" type="submit">Send reset link</button>
+      </form>
+      <p><button class="btn btn--link" type="button" data-view="signin">Back to sign in</button></p>
+    </section>
+
+    <section id="view-forgot-sent" aria-labelledby="h-forgot-sent" hidden>
+      <h2 id="h-forgot-sent" tabindex="-1">Reset link requested</h2>
+      <p>If an account exists for that address, a reset link is on its way. Check your inbox and spam.</p>
+      <p><button class="btn btn--secondary" type="button" data-view="signin">Back to sign in</button></p>
+    </section>
+
+    <section id="view-signed-in" aria-labelledby="h-signed-in" hidden>
+      <h2 id="h-signed-in" tabindex="-1">You're signed in</h2>
+      <p>Signed in as <span id="signed-in-as"></span></p>
+      <p>Your saved list settings are on the Radar page, under your vendors.</p>
+      <p id="agents-link" hidden><a href="/agents/">Open Agents</a></p>
+      <p><button class="btn btn--secondary" id="btn-signout" type="button">Sign out</button></p>
+      <p><a href="/">Back to the Radar</a></p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Data: CISA Known Exploited Vulnerabilities catalog. <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" rel="noopener noreferrer">CISA KEV catalog</a></p>
+  </footer>
+</body>
+</html>
