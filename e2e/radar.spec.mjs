@@ -62,7 +62,8 @@ test.describe("empty state and picker (D50, D51)", () => {
     await openRadar(page);
     await expect(page.locator('a[href^="/agents"]:visible')).toHaveCount(0);
     const nav = page.getByRole("banner").getByRole("navigation");
-    await expect(nav.getByRole("link")).toHaveText(["Radar", "How it works", "Resources", "Account"]);
+    await expect(nav.getByRole("link")).toHaveText(["Radar", "How it works", "Resources"]);
+    await expect(page.getByRole("banner").getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/account/");
     await expect(nav.getByRole("link", { name: "Radar" })).toHaveAttribute("aria-current", "page");
   });
 

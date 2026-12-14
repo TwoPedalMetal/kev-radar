@@ -71,3 +71,25 @@ test("netlify.toml has no build command", () => {
   // An uncommented `command =` line anywhere (any table, any context).
   assert.doesNotMatch(toml, /^\s*command\s*=/m, "a build command would run repo code with every secret");
 });
+
+// Account slot (ux-spec § 6.1): the site pages have one slot after the nav and
+// no "Account" nav item; the callback page shows the brand only.
+for (const page of ["index.html", "how-it-works/index.html", "resources/index.html", "account/index.html"]) {
+  test(`${page}: header has the account slot after the nav, head scripts, no Account nav item`, () => {
+    const html = readFileSync(`public/${page}`, "utf8");
+    assert.equal((html.match(/class="account-slot"/g) ?? []).length, 1);
+    assert.ok(html.indexOf("</nav>") < html.indexOf('class="account-slot"'), "slot comes after the nav in the DOM");
+    assert.match(html, /<a class="account-slot" href="\/account\/"[^>]*><span class="account-slot__text">Sign in<\/span><\/a>/);
+    assert.doesNotMatch(html.match(/<nav[\s\S]*?<\/nav>/)[0], /\/account\//);
+    assert.match(html, /<script src="\/js\/account-flag\.js"><\/script>/);
+    assert.match(html, /<script type="module" src="\/js\/account-slot-init\.mjs"><\/script>/);
+    assert.ok(html.indexOf("account-flag.js") < html.indexOf("</head>"), "flag script is in the head");
+    assert.equal(/aria-current="page"[^>]*><span class="account-slot__text"/.test(html), page === "account/index.html");
+  });
+}
+
+test("callback page: brand only, no nav, no slot, no site CSS", () => {
+  const html = readFileSync("public/agents/callback/index.html", "utf8");
+  assert.match(html, /<header class="brand"><p>KEV Radar<\/p><\/header>/);
+  assert.doesNotMatch(html, /<nav|account-slot|account-flag|account-slot-init|\/css\//);
+});

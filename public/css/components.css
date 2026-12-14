@@ -135,6 +135,28 @@ code, pre { font-family: var(--font-mono); font-size: 0.9em; }
 }
 .site-nav a:hover { background: var(--color-surface-2); text-decoration: underline; }
 .site-nav a[aria-current="page"] { font-weight: var(--weight-bold); border-color: var(--color-text); }
+/* Account slot: brand left, slot right on row one; on phones the nav wraps to row two.
+   DOM order is brand, nav, slot. Truncation is CSS only; the whole email is in the DOM. */
+.site-header__inner { column-gap: var(--space-2); }
+.site-header__inner .brand { order: 1; }
+.site-header__inner .account-slot { order: 2; margin-inline-start: auto; }
+.site-header__inner .site-nav { order: 3; flex: 1 0 100%; }
+.account-slot {
+  display: inline-flex; align-items: center; min-width: 0; max-width: 9rem;
+  min-height: var(--target-primary); padding: 0 var(--space-3);
+  color: var(--color-text); text-decoration: none;
+  border-radius: var(--radius-pill); border: 2px solid transparent;
+  transition: background-color var(--motion-fast) var(--motion-ease);
+}
+.account-slot:hover { background: var(--color-surface-2); text-decoration: underline; }
+.account-slot[aria-current="page"] { font-weight: var(--weight-bold); border-color: var(--color-text); }
+.account-slot__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-account="pending"] .account-slot__text { visibility: hidden; }
+@media (min-width: 48rem) {
+  .site-header__inner { column-gap: var(--space-5); }
+  .site-header__inner .site-nav { order: 2; flex: 0 1 auto; }
+  .site-header__inner .account-slot { order: 3; max-width: 20rem; }
+}
 .site-footer {
   padding: var(--space-5) var(--space-4);
   border-top: 1px solid var(--color-border-soft);
@@ -329,7 +351,7 @@ textarea.input { min-height: 6rem; }
   .btn--primary { background: ButtonFace; color: ButtonText; border-color: ButtonText; }
   .btn[disabled] { color: GrayText; border-color: GrayText; }
   .listbox__option[aria-selected="true"], .radio-option:has(input:checked) { outline: 2px solid Highlight; background: Canvas; color: CanvasText; }
-  .site-nav a[aria-current="page"] { text-decoration: underline; }
+  .site-nav a[aria-current="page"], .account-slot[aria-current="page"] { text-decoration: underline; }
   :focus-visible { outline: 3px solid Highlight; box-shadow: none; }
   .diff__line--add, .diff__line--del { background: Canvas; color: CanvasText; border-left: 3px solid CanvasText; }
 }

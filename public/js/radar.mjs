@@ -19,6 +19,7 @@ import { buildCard } from "./radar-cards.mjs";
 import { openChecklist } from "./radar-checklist.mjs";
 import { createSavedPanel } from "./radar-saved.mjs";
 import { loadAccount } from "./radar-account.mjs";
+import { setSlotEmail, setSlotSignedOut } from "./account-slot.mjs";
 
 const $ = (id) => document.getElementById(id);
 const today = localToday();
@@ -121,6 +122,8 @@ async function restoreLocal() {
 
 async function initAccount() {
   const { supabase, user } = await loadAccount();
+  // Replace the optimistic header email with the verified one (ux-spec 6.1 rule 3).
+  if (user) setSlotEmail(user.email); else setSlotSignedOut();
   if (user && supabase) {
     state.user = user; state.supabase = supabase;
     state.savedLists = createSavedLists({ storage, supabase, user });
