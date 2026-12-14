@@ -91,6 +91,18 @@ export const test = base.extend({
 
 // ---- page helpers (selectors follow docs/design/ux-spec.md) ----
 
+// Serves config.mjs with the pre-step-13 placeholders, so the "sign-in isn't
+// turned on" state stays tested now that the real config holds the project URL.
+export async function usePlaceholderConfig(page) {
+  await page.route("**/js/config.mjs", async (route) => {
+    const res = await route.fetch();
+    const body = (await res.text())
+      .replace(/export const SUPABASE_URL = "[^"]*";/, "export const SUPABASE_URL = \"__SUPABASE_URL__\";")
+      .replace(/export const SUPABASE_PUBLISHABLE_KEY = "[^"]*";/, "export const SUPABASE_PUBLISHABLE_KEY = \"__SUPABASE_PUBLISHABLE_KEY__\";");
+    await route.fulfill({ response: res, body });
+  });
+}
+
 export const loadingStatus = (page) => page.getByText("Loading the CISA catalog…");
 export const searchBox = (page) => page.getByLabel("Search vendors");
 export const cards = (page) => page.locator("article.card");
