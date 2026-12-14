@@ -84,7 +84,7 @@ test("signed in but not opted in: local only, Supabase untouched", async () => {
   assert.ok(storage.m.has(LISTS_KEY));
 });
 
-test("opted in: save upserts only user_id, vendors, answers (no name); list reads it back", async () => {
+test("opted in: save upserts only user_id, vendors, answers, filters (no name); list reads it back", async () => {
   const sb = fakeSupabase();
   const storage = fakeStorage();
   const s = createSavedLists({ storage, supabase: sb, user });
@@ -92,7 +92,7 @@ test("opted in: save upserts only user_id, vendors, answers (no name); list read
   assert.equal(s.isOptedIn(), true);
   await s.save("My secret list name", picks);
   const up = sb.calls.find((c) => c.op === "upsert");
-  assert.deepEqual(Object.keys(up.values).sort(), ["answers", "user_id", "vendors"]);
+  assert.deepEqual(Object.keys(up.values).sort(), ["answers", "filters", "user_id", "vendors"]);
   assert.equal(up.values.user_id, user.id);
   assert.equal(up.opts.onConflict, "user_id");
   assert.ok(!storage.m.has(LISTS_KEY), "nothing written locally when saving remotely");
@@ -230,4 +230,116 @@ test("creating the object does no I/O (never delays the feed)", () => {
   const st = fakeStorage();
   createSavedLists({ storage: st, supabase: sb, user });
   assert.equal(sb.calls.length, 0);
+});
+
+// ---- saved filters (migration 20261214000100) ----
+import fs from "node:fs";
+import {
+  validateFilters, isMissingFiltersColumn, ALLOWED_SORTS, ALLOWED_ADDED_DAYS, DEFAULT_FILTERS,
+} from "../public/js/saved-lists.mjs";
+
+test("filter values match the Radar's own controls", () => {
+  const html = fs.readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+  const opts = (id) => [...html.match(new RegExp(`<select id="${id}"[\\s\\S]*?</select>`))[0].matchAll(/value="([^"]*)"/g)].map((m) => m[1]);
+  assert.deepEqual([...ALLOWED_SORTS], opts("sort"));
+  assert.deepEqual([...ALLOWED_ADDED_DAYS], opts("added").map(Number));
+});
+
+test("validateFilters: defaults, partial objects and rejections", () => {
+  assert.deepEqual(validateFilters(undefined), DEFAULT_FILTERS);
+  assert.deepEqual(validateFilters(null), DEFAULT_FILTERS);
+  assert.deepEqual(validateFilters({ sort: "dueDate" }), { sort: "dueDate", addedDays: 0, ransomwareOnly: false });
+  assert.deepEqual(validateFilters({ sort: "newest", addedDays: 90, ransomwareOnly: true }), { sort: "newest", addedDays: 90, ransomwareOnly: true });
+  for (const bad of [
+    "x", [], 5, { sort: "oldest" }, { sort: 1 }, { sort: null }, { addedDays: 7 }, { addedDays: "30" }, { addedDays: -1 },
+    { ransomwareOnly: "true" }, { ransomwareOnly: 1 }, { vendor: "Acme" }, { sort: "newest", note: "free text" },
+  ]) {
+    assert.throws(() => validateFilters(bad), (e) => e instanceof SavedListError && e.code === "filters", JSON.stringify(bad));
+  }
+});
+
+test("local lists keep filters; old lists without filters (or with bad ones) load with defaults", async () => {
+  const storage = fakeStorage();
+  const s = createSavedLists({ storage });
+  await rejects(s.save("A", { ...picks, filters: { sort: "bogus" } }), "filters");
+  await s.save("A", { ...picks, filters: { sort: "dueDate", addedDays: 30, ransomwareOnly: true } });
+  assert.deepEqual((await s.list())[0].filters, { sort: "dueDate", addedDays: 30, ransomwareOnly: true });
+  await s.save("B", picks);
+  assert.deepEqual((await s.list())[1].filters, DEFAULT_FILTERS);
+  storage.setItem(LISTS_KEY, JSON.stringify([
+    { id: "old", name: "Old", vendors: ["Cisco"], answers: {}, updatedAt: 1 },
+    { id: "bad", name: "Bad", vendors: ["Cisco"], answers: {}, filters: { sort: "x" }, updatedAt: 1 },
+  ]));
+  const lists = await s.list();
+  assert.equal(lists.length, 2);
+  for (const l of lists) assert.deepEqual(l.filters, DEFAULT_FILTERS);
+});
+
+test("account list: filters are sent, read back and validated", async () => {
+  const sb = fakeSupabase();
+  const s = createSavedLists({ storage: fakeStorage(), supabase: sb, user });
+  s.setOptIn(true);
+  const f = { sort: "dueDate", addedDays: 90, ransomwareOnly: true };
+  const saved = await s.save("A", { ...picks, filters: f });
+  assert.equal(saved.filtersSaved, true);
+  assert.deepEqual(sb.calls.find((c) => c.op === "upsert").values.filters, f);
+  assert.deepEqual((await s.list())[0].filters, f);
+  assert.match(sb.calls.find((c) => c.op === "select").cols, /filters/);
+  // a row with tampered filters still loads, with defaults
+  sb.db.row = { vendors: ["Cisco"], answers: {}, filters: { sort: "<script>" }, updated_at: "2026-12-13T00:00:00Z" };
+  assert.deepEqual((await s.list())[0].filters, DEFAULT_FILTERS);
+  await rejects(s.save("A", { ...picks, filters: { ransomwareOnly: "yes" } }), "filters");
+});
+
+// Fake database whose table has no `filters` column (migration not applied).
+function fakeOldDb() {
+  const calls = [];
+  const db = { row: null };
+  const missing = { code: "PGRST204", message: "Could not find the 'filters' column of 'saved_stacks' in the schema cache" };
+  return {
+    calls, db,
+    from: () => ({
+      select: (cols) => ({ eq: () => ({ maybeSingle: () => {
+        calls.push({ op: "select", cols });
+        if (/filters/.test(cols)) return Promise.resolve({ data: null, error: { code: "42703", message: "column saved_stacks.filters does not exist" } });
+        return Promise.resolve({ data: db.row, error: null });
+      } }) }),
+      upsert: (values) => {
+        calls.push({ op: "upsert", values });
+        if ("filters" in values) return Promise.resolve({ data: null, error: missing });
+        db.row = { ...values, updated_at: "2026-12-13T00:00:00Z" };
+        return Promise.resolve({ data: null, error: null });
+      },
+    }),
+  };
+}
+
+test("migration not applied yet: save and list still work, without filters", async () => {
+  const sb = fakeOldDb();
+  const s = createSavedLists({ storage: fakeStorage(), supabase: sb, user });
+  s.setOptIn(true);
+  const r = await s.save("A", { ...picks, filters: { sort: "dueDate" } });
+  assert.equal(r.filtersSaved, false);
+  assert.deepEqual(sb.calls.filter((c) => c.op === "upsert").map((c) => "filters" in c.values), [true, false]);
+  assert.deepEqual(sb.db.row.vendors, picks.vendors);
+  const lists = await s.list();
+  assert.deepEqual(lists[0].vendors, picks.vendors);
+  assert.deepEqual(lists[0].filters, DEFAULT_FILTERS);
+  // remembered for the session: no more failing round trips
+  sb.calls.length = 0;
+  await s.save("A", { ...picks, filters: { sort: "dueDate" } });
+  assert.equal(sb.calls.length, 1);
+  assert.equal("filters" in sb.calls[0].values, false);
+});
+
+test("missing-column detection is narrow; filters CHECK errors map to a clear message", async () => {
+  assert.equal(isMissingFiltersColumn({ code: "42703", message: "column saved_stacks.filters does not exist" }), true);
+  assert.equal(isMissingFiltersColumn({ code: "PGRST204", message: "Could not find the 'filters' column" }), true);
+  assert.equal(isMissingFiltersColumn({ code: "42703", message: "column saved_stacks.vendorz does not exist" }), false);
+  assert.equal(isMissingFiltersColumn({ code: "23514", message: "saved_stacks_filters_check" }), false);
+  assert.equal(isMissingFiltersColumn({ code: "42501", message: "permission denied for filters" }), false);
+  const error = { code: "23514", message: 'violates check constraint "saved_stacks_filters_check"' };
+  const s = createSavedLists({ storage: fakeStorage(), supabase: fakeSupabase({ error }), user });
+  s.setOptIn(true);
+  await rejects(s.save("A", picks), "filters");
 });

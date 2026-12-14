@@ -24,9 +24,9 @@
           <li><a href="/">Radar</a></li>
           <li><a href="/how-it-works/">How it works</a></li>
           <li><a href="/resources/">Resources</a></li>
-          <li><a href="/account/">Account</a></li>
         </ul>
       </nav>
+      <a class="account-slot" id="account-slot" href="/account/"><span class="account-slot__text" id="account-slot-text">Sign in</span></a>
       <button class="btn btn--secondary" id="btn-signout" type="button" hidden>Sign out</button>
     </div>
   </header>
@@ -52,17 +52,28 @@
     <section id="view-chat" class="section" aria-labelledby="h-chat" hidden>
       <div class="row chat-head">
         <h2 id="h-chat" tabindex="-1"></h2>
-        <button class="btn btn--secondary" id="btn-back" type="button">All agents</button>
+        <button class="btn btn--secondary" id="btn-back" type="button">Other agents</button>
       </div>
       <div class="chat-log" id="chat-log" role="log" aria-live="polite" aria-labelledby="h-chat" tabindex="0"></div>
+      <!-- Team progress: a plain list, not a live region; only the current step goes to #job-status. -->
+      <div class="team-progress" id="team-progress" hidden>
+        <h3 id="h-team">Team progress</h3>
+        <ol class="team-steps" id="job-steps"></ol>
+        <p class="field__hint" id="job-meta"></p>
+      </div>
+      <details class="disclosure team-done" id="team-done" hidden>
+        <summary id="team-done-summary"></summary>
+      </details>
       <p class="status" id="job-status" role="status" aria-live="polite"></p>
       <form id="chat-form" novalidate>
         <div class="field">
           <label class="field__label" for="message">Message</label>
-          <p class="field__hint" id="message-hint">Enter adds a line. Select Send to send. Send is a quick chat and can't read files. Run in background lets the agent read the repository and propose a change. It uses one of your 15 daily background jobs.</p>
+          <p class="field__hint" id="message-hint"></p>
+          <p class="field__error" id="message-error" hidden></p>
           <textarea class="input chat-input" id="message" name="message" rows="4" maxlength="8000" aria-describedby="message-hint"></textarea>
         </div>
         <div class="row">
+          <button class="btn btn--primary" id="btn-team" type="button" hidden>Run with the team</button>
           <button class="btn btn--primary" id="btn-send" type="submit">Send</button>
           <button class="btn btn--secondary" id="btn-task" type="button">Run in background</button>
           <button class="btn btn--secondary" id="btn-new" type="button">New conversation</button>
@@ -73,7 +84,10 @@
     <section id="view-proposal" class="section" aria-labelledby="h-proposal" hidden>
       <article class="card">
         <h2 id="h-proposal" class="card__title" tabindex="-1">Proposed change</h2>
+        <div class="alert alert--info" id="proposal-notes" hidden><ul id="proposal-notes-list"></ul></div>
+        <p class="proposal-label" id="proposal-summary-label"></p>
         <p class="card__text" id="proposal-summary"></p>
+        <p id="proposal-consulted" hidden></p>
         <p id="proposal-count"></p>
         <ul id="proposal-files"></ul>
         <div class="alert alert--error" id="proposal-refused" role="alert" hidden><p id="proposal-refused-text"></p></div>

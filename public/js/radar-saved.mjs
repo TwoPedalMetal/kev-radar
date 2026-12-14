@@ -45,7 +45,8 @@ export function createSavedPanel({ container, actions, announce }) {
       });
       panel.append(
         el("label", { class: "check", for: "save-account" }, cb, el("span", { text: "Save my list to my account" })),
-        el("p", { class: "field__hint", text: "Off by default. Saves your vendor names and your Yes, No and Not sure answers, nothing else. Other users can't read them." }));
+        el("p", { class: "field__hint", text: "Off by default. Saves your vendor names, your Yes, No and Not sure answers and your filter choices, nothing else. Other users can't read them." }));
+      if (m.filtersNote) panel.append(el("p", { class: "field__hint", text: m.filtersNote }));
     } else if (m.hasSaved) {
       panel.append(el("p", { text: "Saved in this browser" }));
     } else if (mode === "prompt") {
@@ -58,6 +59,8 @@ export function createSavedPanel({ container, actions, announce }) {
       panel.append(el("div", { class: "actions" },
         btn("Save list", "btn--secondary", () => { mode = "prompt"; focusAfter = "save-confirm"; render(model); }, "save-open")));
     }
+
+    if (m.filtersSummary) panel.append(el("p", { class: "saved-panel__filters", text: m.filtersSummary }));
 
     if (m.signedIn || m.hasSaved) {
       if (mode === "confirm") {
@@ -80,7 +83,7 @@ export function createSavedPanel({ container, actions, announce }) {
     if (!m.signedIn) {
       panel.append(el("p", { class: "field__hint" }, "Sign in to keep your list on all your devices. ", el("a", { href: "/account/", text: "Account" })));
     }
-    panel.append(el("p", { class: "field__hint", text: "Saved lists hold vendor names and answer codes only. No account deletion button exists yet: your account is removed by hand when the project ends." }));
+    panel.append(el("p", { class: "field__hint", text: "Saved lists hold vendor names, answer codes and filter choices only. No account deletion button exists yet: your account is removed by hand when the project ends." }));
     container.append(panel);
 
     if (focusAfter) {

@@ -118,3 +118,64 @@ test("copied stylesheets keep the diff readable (no rule hides diff lines)", () 
   assert.doesNotMatch(css, /\.diff[^{]*\{[^}]*(display:\s*none|visibility:\s*hidden|opacity:\s*0[;\s}])/);
   assert.doesNotMatch(css, /@import|url\(/, "no extra loads from CSS");
 });
+
+// ---- team mode (ux-spec § 6.4) and the account slot (§ 6.1) ------------------------------
+import * as T from "../public/agents/agents-lib.mjs";
+
+test("team mode: default agent, hints and limits from the server", () => {
+  assert.equal(T.pickDefaultAgent([{ name: "qa-engineer" }, { name: "orchestrator" }]).name, "orchestrator");
+  assert.equal(T.pickDefaultAgent([{ name: "qa-engineer" }]), null);
+  assert.equal(T.pickDefaultAgent(null), null);
+  assert.deepEqual(T.readLimits({ limits: { jobsPerDay: 15, teamJobsPerDay: 5, consultsMax: 6 } }), { jobsPerDay: 15, teamJobsPerDay: 5, consultsMax: 6 });
+  assert.deepEqual(T.readLimits({ limits: { jobsPerDay: "9", teamJobsPerDay: -1 } }), T.DEFAULT_LIMITS);
+  assert.equal(
+    T.teamHint(15, 5),
+    "Run with the team: the Orchestrator asks the experts it needs, then gives you one proposed change to review. It runs in the background and can take a few minutes. It uses one of your 15 daily background jobs (at most 5 team runs a day). Send is a quick chat and can't read files.",
+  );
+  assert.match(T.soloHint(15), /one of your 15 daily background jobs\.$/);
+  assert.equal(T.TEXT.teamEmpty, "Describe what you want the team to do.");
+  assert.equal(T.TEXT.summaryLabel, "Summary, written by AI (check it against the changes below):");
+  assert.equal(T.TEXT.teamFinished, "The team has finished. Review the proposed change below.");
+});
+
+test("team progress: strings only, at most 120 chars, newest 10, integer counts", () => {
+  const steps = Array.from({ length: 14 }, (_, i) => `Step ${i}`);
+  const p = T.progressLines({ progress: { steps: [...steps, { text: "x" }, "y".repeat(121), ""], consultsUsed: 2, consultsMax: 6, capReached: true } });
+  assert.deepEqual(p.steps, steps.slice(-10));
+  assert.deepEqual([p.consultsUsed, p.consultsMax, p.capReached], [2, 6, true]);
+  assert.deepEqual(T.progressLines({ progress: { steps: "nope", consultsUsed: 2.5, consultsMax: "6", capReached: "yes" } }), { steps: [], consultsUsed: 0, consultsMax: 0, capReached: false });
+  assert.equal(T.progressLines({}), null);
+  assert.equal(T.consultsCount(2, 6), "Experts asked: 2 of 6");
+  assert.equal(T.teamStepsSummary(7), "Team steps (7)");
+});
+
+test("consult lines: validated names and outcomes only", () => {
+  const c = [
+    { agent: "ux-designer-apple-hig", displayName: "Zelda", purpose: "advice", outcome: "answered" },
+    { agent: "security-engineer", displayName: "Snake", purpose: "review", outcome: "timeout" },
+    { agent: "x", displayName: "<img src=x>", purpose: "review", outcome: "failed" },
+    { agent: "y", displayName: "Evil", purpose: "approve", outcome: "answered" },
+  ];
+  assert.equal(T.consultedLine(c), "Consulted: Zelda (advice, answered), Snake (review, didn't answer in time), x (review, couldn't answer).");
+  assert.equal(T.missedLine(c), "Snake and x didn't answer, so they didn't review this.");
+  assert.equal(T.missedLine([c[0]]), null);
+  assert.equal(T.consultedLine([]), null);
+  assert.equal(T.capNote(6), "The team stopped at its limit of 6 expert consultations, so some experts didn't review this. Read the diff with extra care.");
+  assert.equal(T.capNoProposal(6), "The team reached its limit of 6 expert consultations before it finished. Nothing was changed. Try a smaller request, or ask one agent directly.");
+});
+
+test("account slot email: shape-checked before display", () => {
+  assert.equal(T.slotEmail("owner@example.com"), "owner@example.com");
+  for (const bad of [null, "", "no-at-sign", "a b@c.d", "a@b\n", "x".repeat(250) + "@b.cd", 7]) assert.equal(T.slotEmail(bad), null, String(bad));
+});
+
+test("Agents page markup: slot instead of the Account nav item; team controls present", () => {
+  const html = readFileSync("public/agents/index.html", "utf8");
+  assert.doesNotMatch(html, /<li><a href="\/account\/">Account<\/a><\/li>/);
+  assert.match(html, /<a class="account-slot" id="account-slot" href="\/account\/"><span class="account-slot__text" id="account-slot-text">Sign in<\/span><\/a>/);
+  assert.match(html, /<ol class="team-steps" id="job-steps"><\/ol>/);
+  assert.doesNotMatch(html.match(/<ol[^>]*id="job-steps"[^>]*>/)[0], /aria-live|role=/, "the step list is not a live region");
+  assert.match(html, /id="btn-team" type="button" hidden>Run with the team</);
+  assert.match(html, />Other agents</);
+  assert.doesNotMatch(html, /\b1[0-9] daily\b/, "no limit typed in HTML");
+});

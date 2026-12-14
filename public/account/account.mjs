@@ -12,6 +12,7 @@ import {
   signInWithGoogle,
   isSuperAdmin,
 } from "../js/auth.mjs";
+import { setSlotEmail, setSlotSignedOut } from "../js/account-slot.mjs";
 
 const $ = (id) => document.getElementById(id);
 const VIEWS = ["loading", "not-configured", "signin", "signup", "signup-sent", "forgot", "forgot-sent", "signed-in"];
@@ -35,6 +36,7 @@ function clearAlert() {
 
 function show(view, { focus = false } = {}) {
   clearAlert();
+  if (view !== "signed-in" && view !== "loading") setSlotSignedOut(); // this page knows the truth (ux-spec 6.1 rule 4)
   for (const v of VIEWS) $(`view-${v}`).hidden = v !== view;
   if (focus) {
     const h = $(`view-${view}`).querySelector("h2");
@@ -80,6 +82,7 @@ async function busy(button, fn) {
 
 async function showSignedIn(user) {
   show("signed-in");
+  setSlotEmail(user.email);
   $("signed-in-as").textContent = typeof user.email === "string" ? user.email : "your account";
   $("agents-link").hidden = true;
   if (await isSuperAdmin(user)) $("agents-link").hidden = false;

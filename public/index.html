@@ -9,6 +9,8 @@
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/components.css">
   <link rel="stylesheet" href="/css/layout.css">
+  <script src="/js/account-flag.js"></script>
+  <script type="module" src="/js/account-slot-init.mjs"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
@@ -20,19 +22,16 @@
           <li><a href="/" aria-current="page">Radar</a></li>
           <li><a href="/how-it-works/">How it works</a></li>
           <li><a href="/resources/">Resources</a></li>
-          <li><a href="/account/">Account</a></li>
         </ul>
       </nav>
+      <a class="account-slot" href="/account/"><span class="account-slot__text">Sign in</span></a>
     </div>
   </header>
 
   <main id="main" class="page" tabindex="-1">
     <h1>Which known exploited vulnerabilities affect the products you use?</h1>
     <p class="lead">Pick the vendors you use. KEV Radar lists the vulnerabilities CISA says attackers are already using.</p>
-    <details class="disclosure">
-      <summary>What is KEV?</summary>
-      <p>KEV is CISA's catalog of security flaws (CVEs) that attackers are already using. CVE is just the flaw's ID number.</p>
-    </details>
+    <p class="kev-blurb"><strong>What is KEV?</strong> CISA's Known Exploited Vulnerabilities catalog: a list of security flaws that attackers are already using. Each flaw has a CVE number, which is just its ID.</p>
 
     <p id="load-status" class="status" role="status" tabindex="-1">Loading the CISA catalog…</p>
     <div id="load-error" class="alert alert--error" role="alert" hidden>

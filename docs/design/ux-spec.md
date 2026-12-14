@@ -190,6 +190,112 @@ Own copies of styles via the D29 set. One `h1` "Agents". Copy:
 - **Approve results:** Success: "Published. Commit {short sha}. A deploy is starting; the live site updates in a few minutes." (link to the commit). Failed (conflict, base changed): "The site changed since this proposal was made. Nothing was published. Ask the agent to propose it again." Failed (other/503): "Unable to publish. Nothing was changed. Try again, or check the repository." Approve never retries on its own; cap-hit message above.
 - Sign out button **Sign out** in the page header; no link to the public pages other than the shell nav.
 
+## 6. Round 2: account in the header, KEV blurb, saved filters, team mode
+
+Owner-approved. **This section supersedes** § 1.1 (nav list), § 1.2 ("What is KEV?" details), § 1.9 (what a saved list holds), § 5 (agent list, buttons, job states) where they differ. Builders: Faith (items 6.1 to 6.3 on the site), Alyx (6.4 on the Agents page). Aloy styles the new class names. All strings are set with `textContent`; no name, email or username appears in any served file (the email shown in 6.1 comes from the visitor's own browser at run time).
+
+### 6.1 Account slot in the header (every page)
+
+**Decision: replace the "Account" nav item with a slot at the top right.** One link to one place, not two. Nav is now **Radar**, **How it works**, **Resources** (How it works stays in the same place, WCAG 3.2.6). Current-page marking: on `/account/` the slot link gets `aria-current="page"`.
+
+Markup contract: `<a class="account-slot" href="/account/">` after the nav in the DOM (brand, nav, slot). Visually: brand left, slot right on the first row; on phones the three nav links wrap to a second row, so nothing overflows at 320 px. One element, one `href`, in both states. Signed in and signed out both go to `/account/`, so swapping the text never moves or loses keyboard focus.
+
+| State | Visible text | Accessible name |
+|---|---|---|
+| Signed out (no stored session) | **Sign in** | Sign in |
+| Signed in | the email, e.g. `name@example.com` | "Account: name@example.com" (visually hidden "Account: " before the email, so the visible text stays inside the name, WCAG 2.5.3) |
+| Signed in, email unknown (some providers) | **Account** | Account |
+| Not configured (placeholders in `config.mjs`) | **Sign in** | Sign in (the page explains it isn't on yet, § 2.3) |
+
+**Truncation.** Put the whole email in the DOM; shorten it with CSS only (`overflow: hidden; text-overflow: ellipsis; white-space: nowrap`), never by cutting the string. Max width 9rem under 48rem (fits next to the brand at 320 px at default text size; at 200% text the slot may take its own row, no horizontal scroll), 20rem from 48rem. The local part comes first, so the recognisable bit survives. Height 44 px, at least 24 px wide target. Full address is always shown on `/account/` ("Signed in as {email}"). No `title` tooltip (not reachable by touch or keyboard).
+
+**No flash, no supabase-js on the Radar.** Rules, in order:
+1. No `sb-<ref>-auth-token` key in localStorage (or storage blocked, or sign-in not configured): static HTML says "Sign in". No script needed. This is every anonymous visitor.
+2. Key present: **never paint "Sign in" first.** Read the stored JSON with a tiny script (no supabase-js, no network) and take `user.email` from it. To avoid a flash, set a flag on `<html>` from a small blocking external script in `<head>` (CSP allows self scripts, no inline), so CSS hides the slot text (`visibility: hidden`, width reserved) until the module fills it. Fallback if that script fails: show "Account". Fill target: first paint. Never wait on the network.
+3. The email shown in step 2 is optimistic. On the Radar, `loadAccount()` already verifies after the feed renders; if it finds no user ("stored session expired", refresh token rejected), change the same link's text to **Sign in** quietly. No alert, no live announcement (chrome, not content), no deleting the key by hand (supabase-js cleans it). Sit-and-wait pages (How it works, Resources) don't verify: they keep the stored email until the visitor opens `/account/`, which does verify and shows the sign-in form. Acceptable: the link goes to the same place either way.
+4. Account page: it knows the truth. After sign-in the slot becomes the email; after **Sign out** it becomes **Sign in** at once (same `status` as § 2.2).
+5. Malformed stored value (not JSON, no email): treat as "Account".
+
+**Agents page** (own layout and CSS copies, D29): header is brand, nav (Radar, How it works, Resources; drop the Account item), the same slot (it already holds a verified session, so no optimism needed: signed in shows the email, signed out shows "Sign in"), then **Sign out** (secondary) when signed in. The slot is a link to `/account/`.
+**Callback** (`/agents/callback/`): transition page. Show the brand only: no nav, no slot (the page is mid-sign-in and the state would be wrong). The existing "Continue" and "Go to sign in" links stay the way out.
+
+### 6.2 "What is KEV?" as an always-visible blurb (Radar)
+
+Remove the `details`. Directly under the lead, before the loading status, one short paragraph, not a heading (one more heading adds noise between the `h1` and the picker):
+
+> **What is KEV?** CISA's Known Exploited Vulnerabilities catalog: a list of security flaws that attackers are already using. Each flaw has a CVE number, which is just its ID.
+
+Markup: `<p class="kev-blurb"><strong>What is KEV?</strong> …</p>`. Quiet type, normal body size (not smaller than 1rem), same width as the lead. The question is bold text so it reads as the label; no "?" button, nothing to open. Lead stays: "Pick the vendors you use. KEV Radar lists the vulnerabilities CISA says attackers are already using." (The blurb defines the name; the lead says what to do.) Update the tests and microcopy list that mention the old `details`.
+
+### 6.3 Saved filters (low lift, no new filter types)
+
+Filters follow the existing save triggers, including the autosave when vendors change: that save stores the current filters too. Changing a filter on its own never saves.
+
+**What is saved** with a list (local and "Saved to my account"), next to vendors and answers:
+`filters: { ransomwareOnly: boolean, addedDays: 0 | 30 | 90, sort: "newest" | "dueDate" }`.
+Always all three, even at defaults, so a restore is exact. Values are allow-listed codes, never free text. Storage: the account row gets a `filters jsonb` column (migration `20261214000100_saved_stacks_filters.sql`, same shape as above); until it is applied the site saves without filters, so the account line of the summary is shown only when the account copy has them. Filters can't ride inside `answers` (values must be yes/no/unsure). Size caps are unaffected.
+
+**When filters restore.** Whenever a saved list is applied (on a visit that restores the list, or when the visitor picks a list): vendors, answers and filters are applied together, replacing the current filter state, and the results cap resets to 25. Rules:
+- List without `filters` (older saves), or any value not in the allow-list: use defaults (Any time, Newest added, checkbox off) for that field. Silent; no error.
+- Changing a filter afterwards never saves by itself. Filters follow the same save triggers as vendors and answers today (the **Save list** button, or the account copy when "Save my list to my account" is on). No new triggers or buttons.
+- If restored filters hide everything, the existing § 1.6 text "No results with these filters." and **Clear filters** apply. No new state.
+
+**Summary line** in the saved panel (`.saved-panel__filters`, plain text, below "Saved in this browser" or the account checkbox hint; also reachable by a screen reader in reading order):
+- Built from parts, joined with ", ": [ "ransomware use confirmed only" if on ] [ "added in the last 30 days" / "added in the last 90 days" if not any time ] then always the sort ["sorted by newest added" / "sorted by CISA federal due date, latest first"].
+- Format: **"Saved with: ransomware use confirmed only, added in the last 30 days, sorted by newest added."**
+- Defaults only: **"Saved with: no filters, sorted by newest added."**
+It describes what is saved, not what is on screen now (that's why it says "Saved with"). It does not change when the visitor edits a filter.
+
+**Status on restore** (`announce`, polite): "Saved list loaded: {n} vendors. {summary without 'Saved with:'}" e.g. "Saved list loaded: 3 vendors. Ransomware use confirmed only, added in the last 30 days, sorted by newest added." (Handle "1 vendor".)
+
+**Changed copy.**
+- Account checkbox hint: "Off by default. Saves your vendor names, your Yes, No and Not sure answers and your filter choices, nothing else. Other users can't read them."
+- Privacy line: "Saved lists hold vendor names, answer codes and filter choices only. No account deletion button exists yet: your account is removed by hand when the project ends."
+- How it works § 6 bullets: replace "vendor names and answers" with "vendor names, answers and filter choices" in both saved-list bullets.
+- `MESSAGES` in `saved-lists.mjs`: no new error text needed, because the values come from fixed controls and are allow-listed on load. Keep `size` and `generic` as they are.
+
+### 6.4 Agents page: team mode (Alyx)
+
+**Default selection.** The page opens straight into the Orchestrator chat (no list first, one step fewer). The heading is the agent's name. The button **All agents** (secondary) becomes **Other agents** and opens the existing "Choose an agent" list; choosing a card opens that chat as today, with today's buttons. Loading before the list arrives: `status` "Loading agents…" (existing). If the list can't load: existing error + **Retry**; no chat opens.
+
+**Buttons in the Orchestrator chat** (row order): **Run with the team** (primary, only here), **Send** (secondary), **New conversation** (secondary). **Run in background is not shown for the Orchestrator**: running the orchestrator alone in the background is the same as a team run where it consults nobody, so one choice is enough. Other agents keep **Send** (primary), **Run in background**, **New conversation**, unchanged.
+
+**Hint under Message (Orchestrator only):** "Run with the team: the Orchestrator asks the experts it needs, then gives you one proposed change to review. It runs in the background and can take a few minutes. It uses one of your {limit} daily background jobs. Send is a quick chat and can't read files." ({limit} comes from the server, not typed in HTML.) Empty message on **Run with the team**: field error "Describe what you want the team to do." and focus to the field.
+
+**How the three actions differ**
+
+| | Send | Run in background (other agents) | Run with the team (Orchestrator) |
+|---|---|---|---|
+| Who works | one agent | one agent | Orchestrator plus experts it asks |
+| Files | no | reads the repository | reads the repository |
+| Time | about 25 s | background | background, longest |
+| Result | chat reply | reply, maybe a proposal | progress list, then one proposal |
+| Counts against | 50 daily chat turns | one daily job | one daily job, plus a per-job limit on expert consultations |
+
+**Progress list.** When the job starts, the chat shows a block "Team progress" (`h3`) containing an `ol` (steps in the order they happened; no future steps, since the plan isn't known). Under it one line `job-status`: "Working on it… (about {s} s)". Step text (names come from the server's agent list, via `textContent`; never typed in HTML):
+- Start: "Starting the team…"
+- Active: "Asking {name}…" / "Asking {name} to review…" / "Putting the proposal together…"
+- Done (replaces the active text on the same item): "{name} answered." / "{name} reviewed it." / "Proposal ready."
+- Failed expert: "{name} didn't answer." (the run continues).
+Each item starts with a text state word hidden from sight only if an icon is used (icon is `aria-hidden`; the words carry the state, never colour or icon alone). The active item has `aria-current="step"`.
+
+**Live-region behaviour.** The list itself is not a live region (it would re-read the whole list on every change). Use the existing polite `job-status` region and write only the *current step text* into it, once per change: "Asking Zelda…", then "Asking Snake to review…". No announcement for the elapsed-seconds counter, and none when a poll returns the same step. If steps change within one second, announce only the latest. Finish: `job-status` "The team has finished. Review the proposed change below." and move focus to the "Proposed change" heading (existing focus rule). Failure: the message goes in the `alert` and focus moves to it. If nothing new happens for 90 s: "Still working. Large requests can take several minutes. Keep this page open." (announced once.)
+
+**After the run.** The usual single "Proposed change" card, diff and **Approve and publish** (§ 5, unchanged: read-the-diff checkbox, exact list of what will change, protected-path refusal). Differences: the progress list collapses into a closed `details` "Team steps ({n})" above the card; an optional line "Reviewed by: {names}" in the card when the server sends it. Experts' words are never shown as the diff; the diff is the server's.
+
+**Error and limit states** (all in the `alert`, plain, with the number from the server):
+| Case | Text | Action |
+|---|---|---|
+| Daily job cap (429) | "You've used today's {limit} background jobs. Try again tomorrow." | Alert only; the buttons stay visible with this text explaining |
+| Consult cap reached, proposal exists | `status` + note at the top of the Proposed change card: "The team stopped at its limit of {n} expert consultations, so some experts didn't review this. Read the diff with extra care." | Normal Approve flow |
+| Consult cap reached, no proposal | "The team reached its limit of {n} expert consultations before it finished. Nothing was changed. Try a smaller request, or ask one agent directly." | **Try again**, and a link-style **Other agents** |
+| An expert failed | step "{name} didn't answer."; at the end, note: "{names} didn't answer, so they didn't review this." | continues |
+| Orchestrator or job failed | "That job didn't finish. {safe reason}. Select Try again." (existing) | **Try again** keeps the message text in the field |
+| Rate limit | "Too many requests. Wait a minute, then try again." (existing) | |
+| Job expired | "This job has expired. Start it again." (existing) | |
+| Polling failed | "Unable to check the job. Retrying…", then **Retry** after 3 fails (existing) | |
+While a team job runs, **Run with the team** and **Send** are disabled and say so in the hint ("A team job is running. You can start another when it finishes."), so there is never a disabled button without a reason.
+
 ## Open questions
 1. Is "Finish now" in the checklist worth the extra control, or does Next-skips cover it? (default: keep.)
 2. Resources page: owner fills the GitHub repository URL; until then it shows "Repository link coming soon."

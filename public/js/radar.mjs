@@ -18,7 +18,9 @@ import { el, clear, plural } from "./radar-dom.mjs";
 import { buildCard } from "./radar-cards.mjs";
 import { openChecklist } from "./radar-checklist.mjs";
 import { createSavedPanel } from "./radar-saved.mjs";
+import { safeFilters, savedWithSummary, restoreStatus, FILTERS_NOT_SAVED_NOTE } from "./saved-filters.mjs";
 import { loadAccount } from "./radar-account.mjs";
+import { setSlotEmail, setSlotSignedOut } from "./account-slot.mjs";
 
 const $ = (id) => document.getElementById(id);
 const today = localToday();
@@ -32,7 +34,7 @@ const state = {
   sort: "newest", ransomwareOnly: false, addedDays: 0,
   paging: null, view: [], rendered: 0, touched: false,
   tier2: new Map(), tier2Loading: new Set(), tier2Failed: new Set(), tier2Asked: new Set(),
-  questions: [], checklist: null, hasSaved: false, savedLists: null, user: null, supabase: null,
+  questions: [], checklist: null, hasSaved: false, savedFilters: null, accountFiltersSaved: true, savedLists: null, user: null, supabase: null,
   setAside: [], setAsidePaging: null, setAsideRendered: 0,
 };
 
@@ -102,9 +104,15 @@ function applyList(list) {
   const { picks } = parsePicks(list.vendors, state.index);
   state.picks = picks;
   state.answers = { ...list.answers };
+  // Filters restore together with the list; missing or invalid ones are defaults (ux-spec 6.3).
+  const f = safeFilters(list.filters);
+  state.sort = f.sort; state.addedDays = f.addedDays; state.ransomwareOnly = f.ransomwareOnly;
+  $("sort").value = f.sort; $("added").value = String(f.addedDays); $("ransomware-only").checked = f.ransomwareOnly;
+  state.savedFilters = f;
   state.lastReviewed = getLastReviewed();
   state.paging = null;
   renderAll();
+  announce(restoreStatus(picks.length, f));
   askTier2();
 }
 
@@ -121,6 +129,8 @@ async function restoreLocal() {
 
 async function initAccount() {
   const { supabase, user } = await loadAccount();
+  // Replace the optimistic header email with the verified one (ux-spec 6.1 rule 3).
+  if (user) setSlotEmail(user.email); else setSlotSignedOut();
   if (user && supabase) {
     state.user = user; state.supabase = supabase;
     state.savedLists = createSavedLists({ storage, supabase, user });
@@ -134,14 +144,22 @@ async function initAccount() {
   askTier2();
 }
 
-const currentPicksPayload = () => ({ vendors: serialisePicks(state.picks), answers: state.answers });
+const currentPicksPayload = () => ({
+  vendors: serialisePicks(state.picks), answers: state.answers,
+  filters: { sort: state.sort, addedDays: state.addedDays, ransomwareOnly: state.ransomwareOnly },
+});
+// Remember what was just saved so the panel can describe it (not what is on screen).
+function noteSaved(res) {
+  state.savedFilters = safeFilters(res?.filters);
+  state.accountFiltersSaved = res?.filtersSaved !== false;
+}
 
 const savedPanel = createSavedPanel({
   container: $("saved-panel"),
   announce,
   actions: {
     async saveLocal() {
-      await state.savedLists.save(LIST_NAME, currentPicksPayload());
+      noteSaved(await state.savedLists.save(LIST_NAME, currentPicksPayload()));
       state.hasSaved = true;
       if (state.lastReviewed) setLastReviewed(state.lastReviewed);
       renderSaved();
@@ -149,7 +167,7 @@ const savedPanel = createSavedPanel({
     async setAccountSave(on) {
       if (on) {
         state.savedLists.setOptIn(true);
-        try { await state.savedLists.save(LIST_NAME, currentPicksPayload()); } catch (e) {
+        try { noteSaved(await state.savedLists.save(LIST_NAME, currentPicksPayload())); } catch (e) {
           state.savedLists.setOptIn(false); renderSaved(); throw e;
         }
         state.hasSaved = true;
@@ -166,7 +184,12 @@ const savedPanel = createSavedPanel({
 });
 
 function renderSaved() {
+  const optedIn = state.savedLists.isOptedIn();
+  const accountHasFilters = state.accountFiltersSaved !== false;
+  const summaryShown = state.savedFilters && (state.user ? optedIn && state.hasSaved && accountHasFilters : state.hasSaved);
   savedPanel.render({
+    filtersSummary: summaryShown ? savedWithSummary(state.savedFilters) : "",
+    filtersNote: Boolean(state.user && optedIn && !accountHasFilters) ? FILTERS_NOT_SAVED_NOTE : "",
     visible: state.picks.length > 0,
     signedIn: Boolean(state.user),
     optedIn: state.savedLists.isOptedIn(),
@@ -179,7 +202,7 @@ function autoSave() {
   if (!state.hasSaved && !(state.user && state.savedLists.isOptedIn())) return;
   clearTimeout(autoSaveTimer);
   autoSaveTimer = setTimeout(() => {
-    state.savedLists.save(LIST_NAME, currentPicksPayload()).catch((e) => {
+    state.savedLists.save(LIST_NAME, currentPicksPayload()).then((res) => { noteSaved(res); renderSaved(); }).catch((e) => {
       const box = $("saved-panel");
       box.querySelector(".autosave-error")?.remove();
       box.prepend(el("div", { class: "alert alert--error autosave-error", role: "alert" }, el("p", { text: (e?.name === "SavedListError" && e.message) || "Unable to save right now." })));

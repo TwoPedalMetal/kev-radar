@@ -5,11 +5,13 @@ import { randomBytes } from "node:crypto";
 import { checkPath } from "./paths.mjs";
 import { hunks } from "./diff.mjs";
 import { keys } from "./store.mjs";
+import { isAgentName } from "./manifest.mjs";
 import {
   PROPOSAL_FILE_MAX_BYTES,
   PROPOSAL_MAX_FILES,
   PROPOSAL_SUMMARY_MAX,
   PROPOSAL_TOTAL_MAX_BYTES,
+  TEAM_MAX_CONSULTS,
 } from "./limits.mjs";
 
 export const newId = () => randomBytes(16).toString("hex");
@@ -36,9 +38,36 @@ export function parseProposalInput(input) {
 
 export class ProposalError extends Error {}
 
+// Team jobs: the server's own consult log (manifest names, first names and
+// enums, never tool-input text, S6). Anything else is dropped.
+const PURPOSES = new Set(["advice", "review"]);
+const OUTCOMES = new Set(["answered", "timeout", "cut_off", "failed", "refused"]);
+const DISPLAY_RE = /^[A-Za-z][A-Za-z -]{0,40}$/;
+export function cleanConsulted(list) {
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter((c) => c && isAgentName(c.agent) && PURPOSES.has(c.purpose) && OUTCOMES.has(c.outcome))
+    .slice(0, TEAM_MAX_CONSULTS)
+    .map((c) => ({ agent: c.agent, displayName: DISPLAY_RE.test(c.displayName ?? "") ? c.displayName : c.agent, purpose: c.purpose, outcome: c.outcome }));
+}
+
+// S7: anything the owner's browser or `npm test` may run or render counts as
+// code (F3, D40). Allow-list of non-code: docs/**, *.md, *.txt; everything
+// else (js, mjs, cjs, html, css, svg, xml, json, test/**...) gets a note.
+const isNonCode = (path) => /^docs\//i.test(path) || /\.(md|txt)$/i.test(path);
+export const REVIEW_WARNING = "The security expert didn't review this change to the site's code, so read the changes below with extra care.";
+// An answered review is not an approval: its verdict is model text the server
+// doesn't read (Snake #2), so the note says so.
+export const REVIEW_ANSWERED_NOTE = "The security expert was asked to review this change. Its verdict isn't checked automatically, so read the summary and the changes below.";
+export function reviewWarning(p) {
+  if (!Array.isArray(p.files) || p.files.every((f) => isNonCode(String(f.path)))) return null;
+  const reviewed = cleanConsulted(p.consulted).some((c) => c.agent === "security-engineer" && c.purpose === "review" && c.outcome === "answered");
+  return reviewed ? REVIEW_ANSWERED_NOTE : REVIEW_WARNING;
+}
+
 // Checks a proposal and computes its diff against the base commit.
 // `readFile(path)` returns { text } | null | { tooLarge | binary | notFile }.
-export async function buildProposal(input, { readFile, baseSha, agent, jobId, now = new Date() }) {
+export async function buildProposal(input, { readFile, baseSha, agent, jobId, consulted, now = new Date() }) {
   const parsed = parseProposalInput(input);
   if (!parsed) throw new ProposalError("The proposal doesn't match the propose_change schema.");
   const { summary, files } = parsed;
@@ -73,7 +102,8 @@ export async function buildProposal(input, { readFile, baseSha, agent, jobId, no
     });
   }
   if (total > PROPOSAL_TOTAL_MAX_BYTES) throw new ProposalError(`The proposal is larger than ${PROPOSAL_TOTAL_MAX_BYTES} bytes.`);
-  return { id: newId(), jobId, agent, summary, baseSha, createdAt: now.toISOString(), status: "pending", files: out };
+  const team = Array.isArray(consulted) ? { mode: "team", consulted: cleanConsulted(consulted) } : {};
+  return { id: newId(), jobId, agent, summary, baseSha, createdAt: now.toISOString(), status: "pending", files: out, ...team };
 }
 
 export async function storeProposal(store, proposal) {
@@ -98,5 +128,9 @@ export function proposalView(p, { approvalsUsed, approvalsCap }) {
     refused: files.filter((f) => f.refused).map((f) => f.path),
     approvals: { used: approvalsUsed, cap: approvalsCap },
     commit: p.commit ?? null,
+    // The summary is model-written (S7); the UI labels it so.
+    summaryBy: "model",
+    consulted: cleanConsulted(p.consulted),
+    reviewWarning: reviewWarning(p),
   };
 }

@@ -64,6 +64,7 @@ export const keys = {
   proposal: (id) => `proposals/${id}`,
   chatDay: (now = new Date()) => `counters/chat/${day(now)}`,
   jobsDay: (now = new Date()) => `counters/jobs/${day(now)}`,
+  teamJobsDay: (now = new Date()) => `counters/team-jobs/${day(now)}`,
   jobMinutes: (now = new Date()) => `counters/job-minutes/${month(now)}`,
   approvals: () => "counters/approvals/total",
 };

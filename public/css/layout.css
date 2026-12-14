@@ -16,6 +16,7 @@ body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: col
 .page:focus { outline: none; }
 .page > h1 { margin-top: var(--space-3); }
 .lead { font-size: var(--text-lg); max-width: 48rem; }
+.kev-blurb { max-width: 48rem; font-size: var(--text-base, 1rem); }
 .section { margin: var(--space-5) 0; }
 .row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 .site-footer p { margin: 0; overflow-wrap: anywhere; }

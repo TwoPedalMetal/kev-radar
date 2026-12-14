@@ -6,7 +6,7 @@
 // install PGlite outside the repo (pinned, scripts off) and pass its folder:
 //   cd <scratch dir> && npm install --save-exact --ignore-scripts @electric-sql/pglite@0.6.1
 //   node knowledge/backend-engineer/examples/sql-harness.mjs <scratch dir>
-// Exit code 0 = every check passed. Last run: 2026-12-13, 28 of 28 passed.
+// Exit code 0 = every check passed. Last run: 2026-12-14, 30 of 30 passed (incl. the filters migration, run twice).
 //
 // Limits: the auth schema here is a stub (users, identities, uid()), not
 // Supabase's; roles and grants mimic Supabase's defaults. The live project
@@ -77,7 +77,7 @@ await db.query(`insert into auth.identities (user_id, provider, identity_data) v
 for (const f of fs.readdirSync(path.join(ROOT, "supabase/migrations")).sort()) {
   await db.exec(read(`supabase/migrations/${f}`));
 }
-// Idempotent: run all three again.
+// Idempotent: run every migration again.
 for (const f of fs.readdirSync(path.join(ROOT, "supabase/migrations")).sort()) {
   await db.exec(read(`supabase/migrations/${f}`));
 }
@@ -174,6 +174,24 @@ await check("content CHECK: names and answer codes only", async () => {
   for (const bad of [{ q1: "<img src=x onerror=alert(1)> Acme" }, { q1: 1 }, { q1: { n: 1 } }, { "Bad Key": "yes" }, { ["k".repeat(65)]: "no" }]) {
     await rejects(set("answers", JSON.stringify(bad)), /saved_stacks_content_check/);
   }
+});
+await check("filters CHECK: fixed keys and values only (migration 4)", async () => {
+  const set = (v) => as("authenticated", mallory, `update public.saved_stacks set filters = $1::jsonb where user_id = '${mallory}'`, [v]);
+  for (const ok of [{}, { sort: "dueDate" }, { sort: "newest", addedDays: 90, ransomwareOnly: true }, { addedDays: 0, ransomwareOnly: false }]) {
+    await set(JSON.stringify(ok));
+  }
+  for (const bad of [[], "x", 5, { sort: "oldest" }, { sort: null }, { sort: 1 }, { addedDays: 7 }, { addedDays: "30" },
+    { ransomwareOnly: "true" }, { ransomwareOnly: null }, { vendor: "Acme" }, { note: "free text" },
+    { sort: "newest", pad: "x".repeat(300) }]) {
+    await rejects(set(JSON.stringify(bad)), /saved_stacks_filters_check/, JSON.stringify(bad).slice(0, 40));
+  }
+  await rejects(as("authenticated", mallory, `update public.saved_stacks set filters = null where user_id = '${mallory}'`), /not-null|null value/);
+});
+await check("filters: another user can't read or change them", async () => {
+  const r = await as("authenticated", admin, `select filters from public.saved_stacks`);
+  assert.equal(r.rows.length, 0);
+  const u = await as("authenticated", admin, `update public.saved_stacks set filters = '{}' where user_id = '${mallory}'`);
+  assert.equal(u.affectedRows ?? 0, 0);
 });
 await check("updated_at is set by the database, not the client", async () => {
   await as("authenticated", mallory, `update public.saved_stacks set updated_at = '1970-01-01' where user_id = '${mallory}'`);

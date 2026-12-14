@@ -6,7 +6,7 @@ import { test, expect, axeViolations, usePlaceholderConfig } from "./fixtures.mj
 const PAGES = [
   { path: "/how-it-works/", h1: "How KEV Radar works", nav: "How it works" },
   { path: "/resources/", h1: "Resources", nav: "Resources" },
-  { path: "/account/", h1: "Account", nav: "Account" },
+  { path: "/account/", h1: "Account", nav: null },
 ];
 
 for (const p of PAGES) {
@@ -16,8 +16,11 @@ for (const p of PAGES) {
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(p.h1);
     const nav = page.getByRole("banner").getByRole("navigation");
-    await expect(nav.getByRole("link")).toHaveText(["Radar", "How it works", "Resources", "Account"]);
-    await expect(nav.getByRole("link", { name: p.nav })).toHaveAttribute("aria-current", "page");
+    await expect(nav.getByRole("link")).toHaveText(["Radar", "How it works", "Resources"]);
+    const slot = page.getByRole("banner").locator("a.account-slot");
+    await expect(slot).toHaveText("Sign in");
+    if (p.nav) await expect(nav.getByRole("link", { name: p.nav })).toHaveAttribute("aria-current", "page");
+    else await expect(slot).toHaveAttribute("aria-current", "page");
     await expect(page.locator('a[href^="/agents"]:visible')).toHaveCount(0);
     expect(await axeViolations(page)).toEqual([]);
     const { scrollWidth, clientWidth } = await page.evaluate(() => ({

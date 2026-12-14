@@ -168,3 +168,18 @@ test("nothing under supabase/ contains a project ref, key or personal email", ()
     assert.doesNotMatch(t, /@(gmail|googlemail|outlook|hotmail|yahoo|icloud|proton)/i, `${f}: email`);
   }
 });
+
+test("saved_stacks filters migration: strict, idempotent, no new policy or grant", () => {
+  const f = files.find((x) => x.endsWith("_saved_stacks_filters.sql"));
+  assert.ok(f, "migration present");
+  const m = sql[f].toLowerCase().replace(/\s+/g, " ");
+  assert.match(m, /add column if not exists filters jsonb not null default '\{\}'::jsonb/);
+  assert.match(m, /drop constraint if exists saved_stacks_filters_check/);
+  assert.match(m, /jsonb_typeof\(filters\) = 'object'/);
+  assert.match(m, /pg_column_size\(filters\) < 256/);
+  assert.match(m, /@\.key != "sort" && @\.key != "addeddays" && @\.key != "ransomwareonly"/);
+  assert.match(m, /in \('"newest"'::jsonb, '"duedate"'::jsonb\)/);
+  assert.match(m, /in \('0'::jsonb, '30'::jsonb, '90'::jsonb\)/);
+  assert.match(m, /in \('true'::jsonb, 'false'::jsonb\)/);
+  assert.doesNotMatch(m, /create policy|grant |create table|security definer/);
+});
