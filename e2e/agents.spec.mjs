@@ -93,10 +93,24 @@ test("agent list and a streamed chat reply", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Choose an agent" })).toBeVisible();
   await expect(page.locator("#agent-list > li")).toHaveCount(2);
   await expect(page.getByText("2 files")).toBeVisible();
+  // Each card names the model in words; the colour only follows it.
+  const lara = page.locator("#agent-list > li").first();
+  await expect(lara.locator(".agent-tag--model")).toHaveText("Modelsonnet (claude-sonnet-5-5)");
+  await expect(lara.locator(".agent-avatar")).toHaveAttribute("aria-hidden", "true");
+  await expect(lara.locator(".agent-card")).toHaveAttribute("data-model", "sonnet");
+  // Cards still fit with a wide font at 200% text (Linux CI fonts are wider).
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+    document.documentElement.style.setProperty("--font-sans", "Verdana, 'DejaVu Sans', sans-serif");
+  });
+  const wide = await horizontalOverflow(page);
+  expect(wide.scrollWidth, "agent list at 200% text").toBeLessThanOrEqual(wide.clientWidth);
+  await page.evaluate(() => { document.documentElement.style.fontSize = ""; document.documentElement.style.removeProperty("--font-sans"); });
   expect(await axeViolations(page), "axe on the agent list").toEqual([]);
 
   await page.getByRole("button", { name: "Chat with Lara" }).click();
   await expect(page.getByRole("heading", { level: 2, name: "Lara" })).toBeFocused();
+  await expect(page.locator("#chat-meta")).toHaveText("the QA engineer · sonnet (claude-sonnet-5-5)");
   await page.getByLabel("Message").fill("What do you test first?");
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByRole("log")).toContainText("Hello from Lara.");

@@ -103,6 +103,19 @@
   --glass-shadow: 0 1px 2px rgba(26, 29, 35, 0.12), 0 8px 24px rgba(26, 29, 35, 0.10);
   --shadow-card: 0 1px 2px rgba(26, 29, 35, 0.08);
 
+  /* Brand gradient, raised surfaces and the soft page glow. The glow is
+     decorative: it tints --color-bg by at most 10% (12% in dark), and text
+     contrast on the tinted background stays above 4.5:1 (muted text 6.1
+     light, 7.0 dark; links 5.8 light). On-accent text over the gradient's
+     second colour: 7.1 light, 7.3 dark. */
+  --color-brand-2: #6b3fc4;
+  --gradient-accent: linear-gradient(135deg, var(--color-accent), var(--color-brand-2));
+  --ambient-1: rgba(10, 79, 180, 0.10);
+  --ambient-2: rgba(107, 63, 196, 0.08);
+  --shadow-raised: 0 2px 4px rgba(26, 29, 35, 0.08), 0 12px 28px rgba(26, 29, 35, 0.10);
+  --shadow-accent: 0 4px 14px rgba(10, 79, 180, 0.28);
+  --radius-xl: 1.25rem;
+
   /* Motion: short and subtle; zeroed under prefers-reduced-motion. */
   --motion-fast: 120ms;
   --motion-base: 200ms;
@@ -159,6 +172,12 @@
     --glass-border: rgba(230, 233, 238, 0.30);
     --glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 8px 24px rgba(0, 0, 0, 0.4);
     --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4);
+
+    --color-brand-2: #b08cf0;
+    --ambient-1: rgba(125, 180, 255, 0.12);
+    --ambient-2: rgba(176, 140, 240, 0.10);
+    --shadow-raised: 0 2px 4px rgba(0, 0, 0, 0.45), 0 14px 32px rgba(0, 0, 0, 0.45);
+    --shadow-accent: 0 4px 16px rgba(125, 180, 255, 0.22);
   }
 }
 

@@ -153,6 +153,15 @@ async function loadAgents() {
   if (lead) openChat(lead);
 }
 
+// Only these values reach the data-model attribute the CSS colours by.
+const modelTier = (a) => (["opus", "sonnet", "haiku"].includes(a?.model) ? a.model : "other");
+
+// Decorative initial in a circle; the name is in the heading next to it.
+function avatar(a) {
+  const initial = String(a?.displayName ?? a?.name ?? "?").trim().charAt(0).toUpperCase() || "?";
+  return el("span", { className: "agent-avatar", text: initial, attrs: { "aria-hidden": "true", "data-model": modelTier(a) } });
+}
+
 function renderAgents(agents) {
   const list = $("agent-list");
   clear(list);
@@ -162,15 +171,23 @@ function renderAgents(agents) {
     button.addEventListener("click", () => openChat(a));
     list.append(
       el("li", {}, [
-        el("article", { className: "card" }, [
-          el("h3", { className: "card__title", text: name }),
-          el("dl", { className: "card__facts" }, [
-            el("dt", { text: "Role" }),
-            el("dd", { text: String(a.role ?? a.name) }),
-            el("dt", { text: "Model" }),
-            el("dd", { text: `${a.model} (${a.modelId})` }),
-            el("dt", { text: "Knowledge" }),
-            el("dd", { text: plural(Array.isArray(a.knowledge) ? a.knowledge.length : 0, "file", "files") }),
+        el("article", { className: "card agent-card", attrs: { "data-model": modelTier(a) } }, [
+          el("div", { className: "agent-card__head" }, [
+            avatar(a),
+            el("div", {}, [
+              el("h3", { className: "card__title", text: name }),
+              el("p", { className: "agent-role", text: String(a.role ?? a.name) }),
+            ]),
+          ]),
+          el("dl", { className: "agent-tags" }, [
+            el("div", { className: "badge agent-tag agent-tag--model" }, [
+              el("dt", { text: "Model" }),
+              el("dd", { text: `${a.model} (${a.modelId})` }),
+            ]),
+            el("div", { className: "badge agent-tag" }, [
+              el("dt", { text: "Knowledge" }),
+              el("dd", { text: plural(Array.isArray(a.knowledge) ? a.knowledge.length : 0, "file", "files") }),
+            ]),
           ]),
           a.personality ? el("p", { className: "card__text agent-personality", text: String(a.personality) }) : null,
           button,
@@ -200,6 +217,10 @@ function openChat(agent) {
   $("btn-send").className = `btn ${lead ? "btn--secondary" : "btn--primary"}`;
   $("message-hint").textContent = defaultHint();
   $("h-chat").textContent = String(agent.displayName ?? agent.name);
+  const head = $("chat-avatar");
+  clear(head);
+  head.append(avatar(agent));
+  $("chat-meta").textContent = `${String(agent.role ?? agent.name)} · ${agent.model} (${agent.modelId})`;
   show($("view-list"), false);
   show($("view-chat"));
   $("h-chat").focus();

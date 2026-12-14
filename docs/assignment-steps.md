@@ -33,7 +33,7 @@ differs from KEV Radar, this file says what we do instead.
 | 10 | Interview the experts | **Interviews done** (Gordon, Lara, Snake, Faith); screenshots to take |
 | 11 | Login: Supabase email/password + Google, one super admin | **Done** (PR #26; SQL applied and admin promoted 2026-12-13). Left: the `rls_auto_enable` revoke, and Site URL/redirect URLs (step 13) |
 | 12 | Orchestrator builds the app | **Done** (PR #30 Radar and sign-in, PR #31 Agents page and functions; plan: [step-12-plan.md](step-12-plan.md)). Playwright tests run in CI since PR #33. Left for you: keyboard and screen-reader pass |
-| 13 | Deploy on Netlify, add keys | **Live** at kev-radar.netlify.app (PR #34): sign-in, super_admin and the 14 agents work; a normal account gets "No access" (D67); sign-ups on (D66). Left: README step 9 rate-limit log check, and the remaining live checks (chat, a background job, Approve) |
+| 13 | Deploy on Netlify, add keys | **Live** at kev-radar.netlify.app (PR #34): sign-in, super_admin and the 14 agents work; a normal account gets "No access" (D67); sign-ups on (D66). Live chat checked 2026-12-14 (one Send turn to Zelda streamed a reply). Left: README step 9 rate-limit log check, and the remaining live checks (a background job, Approve) |
 | 14 | Test on phone and desktop | To do |
 | 15 | Change the live app from the Agents page | To do |
 | 16 | Hand in | To do |

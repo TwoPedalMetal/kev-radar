@@ -60,3 +60,37 @@
 .proposal-label { margin: 0; font-size: var(--text-sm); color: var(--color-text-muted); }
 #proposal-notes ul { margin: 0; padding-inline-start: var(--space-5); }
 #proposal-consulted { overflow-wrap: anywhere; }
+/* Agent cards: avatar, role, model and knowledge tags. The colour follows the
+   model tier, and the tag text always names the model (never colour alone). */
+.agents-lead { max-width: 48rem; color: var(--color-text-muted); }
+.agent-list .card:hover { border-color: var(--color-border); box-shadow: var(--shadow-raised); }
+.agent-card__head, .chat-who { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.agent-card__head .card__title { margin: 0; }
+.agent-role { margin: 0; font-size: var(--text-sm); color: var(--color-text-muted); overflow-wrap: anywhere; }
+.agent-avatar {
+  flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%;
+  font-weight: var(--weight-bold); font-size: var(--text-lg);
+  background: var(--color-neutral-bg); color: var(--color-neutral-text); border: 2px solid var(--color-neutral-border);
+}
+.agent-avatar[data-model="opus"] { background: var(--color-triage-bg); color: var(--color-triage-text); border-color: var(--color-triage-border); }
+.agent-avatar[data-model="sonnet"] { background: var(--color-info-bg); color: var(--color-info-text); border-color: var(--color-info-border); }
+.agent-avatar[data-model="haiku"] { background: var(--color-ok-bg); color: var(--color-ok-text); border-color: var(--color-ok-text); }
+.agent-tags { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; }
+.agent-tag { gap: var(--space-1); border-width: 1px; font-weight: var(--weight-semibold); padding-block: var(--space-1); }
+.agent-tag dt { font-weight: var(--weight-regular); }
+.agent-tag dt::after { content: ":"; }
+.agent-tag dd { margin: 0; }
+.agent-card[data-model="opus"] .agent-tag--model { background: var(--color-triage-bg); color: var(--color-triage-text); border-color: var(--color-triage-border); }
+.agent-card[data-model="sonnet"] .agent-tag--model { background: var(--color-info-bg); color: var(--color-info-text); border-color: var(--color-info-border); }
+.agent-card[data-model="haiku"] .agent-tag--model { background: var(--color-ok-bg); color: var(--color-ok-text); border-color: var(--color-ok-text); }
+/* Chat: your messages on the right, the agent's on the left. */
+.chat-log { border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
+.chat-msg { max-width: min(100%, 46rem); border-radius: var(--radius-md); padding: var(--space-3) var(--space-4); }
+.chat-msg--user { justify-self: end; }
+.chat-msg--assistant { justify-self: start; }
+#chat-form { margin-top: var(--space-4); }
+@media (forced-colors: active) {
+  .agent-avatar, .agent-tag { border-color: CanvasText; }
+}
+.agent-card__head > div, .chat-who > div { min-width: 0; }
+.chat-who h2, .agent-card__head .card__title { overflow-wrap: anywhere; }
