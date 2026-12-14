@@ -173,6 +173,65 @@ function sse(step, model) {
   return ev.join("");
 }
 
+// A fake Anthropic client with the SDK's messages.stream() surface, for
+// tests that must run without node_modules (CI runs `npm test` with no
+// `npm ci`). Same script format as fakeAnthropic; records each request body.
+export function fakeClaudeClient(script) {
+  const requests = [];
+  let i = 0;
+  const abortError = () => Object.assign(new Error("aborted"), { name: "AbortError" });
+  return {
+    requests,
+    client: {
+      messages: {
+        stream(params, opts = {}) {
+          requests.push({ body: { ...structuredClone(params), stream: true } });
+          const step = script[Math.min(i++, script.length - 1)];
+          const signal = opts.signal;
+          const fail = () => {
+            if (step.hang) {
+              return new Promise((_, reject) => {
+                if (signal?.aborted) return reject(abortError());
+                signal?.addEventListener("abort", () => reject(abortError()));
+              });
+            }
+            if (step.status) return Promise.reject(Object.assign(new Error("api"), { status: step.status, error: { error: { message: step.message ?? "limit" } } }));
+            return null;
+          };
+          const content = [];
+          if (step.text !== undefined) content.push({ type: "text", text: (Array.isArray(step.text) ? step.text : [step.text]).join("") });
+          for (const [k, t] of (step.tools ?? []).entries()) content.push({ type: "tool_use", id: `toolu_${k}`, name: t.name, input: t.input });
+          const message = { id: "msg_test", type: "message", role: "assistant", model: params.model, content, stop_reason: step.stop ?? (step.tools ? "tool_use" : "end_turn") };
+          return {
+            async *[Symbol.asyncIterator]() {
+              const f = fail();
+              if (f) await f;
+              for (const t of step.text === undefined ? [] : Array.isArray(step.text) ? step.text : [step.text]) {
+                yield { type: "content_block_delta", index: 0, delta: { type: "text_delta", text: t } };
+              }
+            },
+            async finalMessage() {
+              const f = fail();
+              if (f) await f;
+              return message;
+            },
+          };
+        },
+      },
+    },
+  };
+}
+
+// True when @anthropic-ai/sdk is installed (locally); CI has no node_modules.
+export async function sdkAvailable() {
+  try {
+    await import("@anthropic-ai/sdk");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // ---- requests ------------------------------------------------------------------
 export const authed = (url, { method = "GET", body, headers = {} } = {}) =>
   new Request(`https://site.example${url}`, {

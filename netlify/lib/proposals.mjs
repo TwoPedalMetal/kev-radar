@@ -2,7 +2,6 @@
 // the base commit and a diff computed by our code; shown to the owner as
 // text; committed only by the owner's Approve, from the stored content.
 import { randomBytes } from "node:crypto";
-import { z } from "zod";
 import { checkPath } from "./paths.mjs";
 import { hunks } from "./diff.mjs";
 import { keys } from "./store.mjs";
@@ -15,34 +14,34 @@ import {
 
 export const newId = () => randomBytes(16).toString("hex");
 
-// Same shape as the strict propose_change tool schema; zod re-checks it
-// because code consumes it.
-export const ProposalInput = z
-  .object({
-    summary: z.string().min(1).max(PROPOSAL_SUMMARY_MAX),
-    files: z
-      .array(
-        z
-          .object({
-            path: z.string().min(1).max(200),
-            action: z.enum(["write", "delete"]),
-            content: z.string(),
-          })
-          .strict(),
-      )
-      .min(1)
-      .max(PROPOSAL_MAX_FILES),
-  })
-  .strict();
+// Same shape as the strict propose_change tool schema. The API enforces it
+// (strict: true); checked again here because code consumes it. Plain code,
+// no schema library, so it also runs where node_modules is absent (CI).
+const isPlain = (o) => !!o && typeof o === "object" && !Array.isArray(o);
+const exactKeys = (o, keys) => isPlain(o) && Object.keys(o).length === keys.length && keys.every((k) => Object.hasOwn(o, k));
+
+export function parseProposalInput(input) {
+  if (!exactKeys(input, ["summary", "files"])) return null;
+  const { summary, files } = input;
+  if (typeof summary !== "string" || summary.length < 1 || summary.length > PROPOSAL_SUMMARY_MAX) return null;
+  if (!Array.isArray(files) || files.length < 1 || files.length > PROPOSAL_MAX_FILES) return null;
+  for (const f of files) {
+    if (!exactKeys(f, ["path", "action", "content"])) return null;
+    if (typeof f.path !== "string" || f.path.length < 1 || f.path.length > 200) return null;
+    if (f.action !== "write" && f.action !== "delete") return null;
+    if (typeof f.content !== "string") return null;
+  }
+  return { summary, files: files.map((f) => ({ path: f.path, action: f.action, content: f.content })) };
+}
 
 export class ProposalError extends Error {}
 
 // Checks a proposal and computes its diff against the base commit.
 // `readFile(path)` returns { text } | null | { tooLarge | binary | notFile }.
 export async function buildProposal(input, { readFile, baseSha, agent, jobId, now = new Date() }) {
-  const parsed = ProposalInput.safeParse(input);
-  if (!parsed.success) throw new ProposalError("The proposal doesn't match the propose_change schema.");
-  const { summary, files } = parsed.data;
+  const parsed = parseProposalInput(input);
+  if (!parsed) throw new ProposalError("The proposal doesn't match the propose_change schema.");
+  const { summary, files } = parsed;
   const seen = new Set();
   let total = 0;
   const out = [];

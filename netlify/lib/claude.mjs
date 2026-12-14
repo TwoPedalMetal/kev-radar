@@ -6,15 +6,17 @@
 // - tool_choice auto only (forced tool use is a 400 on Opus/Sonnet 5.5).
 // - stop_reason checked before any answer is used.
 // - 429/529 retried by the SDK with backoff, honouring retry-after.
-import Anthropic from "@anthropic-ai/sdk";
 import { wrapUntrusted } from "./untrusted.mjs";
 
 const KEY_RE = /^sk-ant-[A-Za-z0-9_-]{16,300}$/;
 export const hasClaudeKey = (env) => KEY_RE.test(env?.ANTHROPIC_API_KEY ?? "");
 
 // baseURL is fixed (not read from ANTHROPIC_BASE_URL), so a stray variable
-// can't send the key elsewhere. Tests inject `fetch` instead.
-export function makeClaude(env, { fetchImpl, maxRetries = 2, timeoutMs = 120_000 } = {}) {
+// can't send the key elsewhere. The SDK is imported lazily (static specifier,
+// so esbuild still bundles it): tests inject a fake client and run without
+// node_modules, as CI does.
+export async function makeClaude(env, { fetchImpl, maxRetries = 2, timeoutMs = 120_000 } = {}) {
+  const { default: Anthropic } = await import("@anthropic-ai/sdk");
   return new Anthropic({
     apiKey: env.ANTHROPIC_API_KEY,
     baseURL: "https://api.anthropic.com",
@@ -51,7 +53,7 @@ export function buildTurn(messages) {
 // was hit (CLAUDE.md), so it is shown for 429/529/400/413; auth problems
 // with our key get a fixed text.
 export function apiErrorInfo(e) {
-  if (e instanceof Anthropic.APIUserAbortError || e?.name === "AbortError") return { code: "deadline", status: 504, message: "The reply took too long." };
+  if (e?.name === "AbortError" || e?.constructor?.name === "APIUserAbortError") return { code: "deadline", status: 504, message: "The reply took too long." };
   const status = typeof e?.status === "number" ? e.status : 0;
   const apiText = typeof e?.error?.error?.message === "string" ? e.error.error.message.slice(0, 300) : null;
   if (status === 401 || status === 403) return { code: "upstream_auth", status: 503, message: "The Claude API key was refused. Check the site's configuration." };

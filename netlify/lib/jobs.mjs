@@ -4,7 +4,6 @@
 // job once (compare-and-swap) and runs the tool loop with a 10-minute
 // deadline. A Netlify retry of a running job marks it failed, never re-runs.
 import { createHmac } from "node:crypto";
-import { z } from "zod";
 import { buildSystemPrompt, findRoot, loadAgents } from "./manifest.mjs";
 import { apiErrorInfo, buildTurn, cachedSystem, makeClaude, usableText } from "./claude.mjs";
 import { makeGitHub, readGitHubConfig } from "./github.mjs";
@@ -82,8 +81,15 @@ export const TOOLS = [
   },
 ];
 
-const ReadInput = z.object({ path: z.string() }).strict();
-const ListInput = z.object({ dir: z.string() }).strict();
+// Strict tool schemas are enforced by the API; checked again here because
+// code consumes them: exactly one string field, nothing else.
+class ToolInputError extends Error {}
+function oneString(input, key) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new ToolInputError();
+  const ks = Object.keys(input);
+  if (ks.length !== 1 || ks[0] !== key || typeof input[key] !== "string") throw new ToolInputError();
+  return input[key];
+}
 
 // Runs the tools for one job. Every result that carries repository text is
 // wrapped as untrusted data.
@@ -97,7 +103,7 @@ export function makeToolbox({ gh, baseSha, store, agent, jobId }) {
   };
   const tools = {
     async read_file(input) {
-      const { path } = ReadInput.parse(input);
+      const path = oneString(input, "path");
       const reason = checkReadPath(path);
       if (reason || path === "") return { error: `Refused: ${reason ?? "a file path is needed"}.` };
       const r = await read(path);
@@ -109,7 +115,7 @@ export function makeToolbox({ gh, baseSha, store, agent, jobId }) {
       return { text: `${w.instruction}\n${w.block}` };
     },
     async list_files(input) {
-      const { dir } = ListInput.parse(input);
+      const dir = oneString(input, "dir");
       const reason = checkReadPath(dir);
       if (reason) return { error: `Refused: ${reason}.` };
       tree ??= await gh.listAll(baseSha);
@@ -166,7 +172,7 @@ export async function runAgentTurn({ client, agent, system, request, toolbox, si
         try {
           r = fn ? await fn(block.input) : { error: "Unknown tool." };
         } catch (e) {
-          r = { error: e instanceof z.ZodError ? "Input doesn't match the tool schema." : "The tool failed." };
+          r = { error: e instanceof ToolInputError ? "Input doesn't match the tool schema." : "The tool failed." };
         }
         results.push({ type: "tool_result", tool_use_id: block.id, content: r.error ?? r.text, ...(r.error ? { is_error: true } : {}) });
       }
@@ -213,7 +219,7 @@ export async function processJob({ store, jobId, rec, env, deps = {}, now = () =
     const baseSha = await gh.headSha();
     const toolbox = makeToolbox({ gh, baseSha, store, agent: agent.name, jobId });
     const system = await buildSystemPrompt(root, agent, { mode: "job" });
-    const client = deps.claude ?? makeClaude(env, { fetchImpl: deps.claudeFetch, maxRetries: 3, timeoutMs: 9 * 60_000 });
+    const client = deps.claude ?? await makeClaude(env, { fetchImpl: deps.claudeFetch, maxRetries: 3, timeoutMs: 9 * 60_000 });
     result = await runAgentTurn({ client, agent, system, request: job.request, toolbox, signal: ac.signal });
   } catch (e) {
     const info = e?.safe ? { code: "job", message: e.safe } : e?.name === "GitHubError" || /GitHub/.test(e?.message ?? "") ? { code: "github", message: "Unable to read the repository." } : apiErrorInfo(e);

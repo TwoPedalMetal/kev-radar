@@ -142,7 +142,7 @@ const lock = JSON.parse(readFileSync("package-lock.json", "utf8"));
 const exact = /^\d+\.\d+\.\d+$/;
 
 test("function dependencies are production dependencies with exact versions", () => {
-  for (const name of ["@anthropic-ai/sdk", "@netlify/blobs", "@supabase/supabase-js", "zod"]) {
+  for (const name of ["@anthropic-ai/sdk", "@netlify/blobs", "@supabase/supabase-js"]) {
     assert.match(pkg.dependencies?.[name] ?? "", exact, `${name} must be an exact version in dependencies`);
     assert.equal(pkg.devDependencies?.[name], undefined, `${name} must not be a devDependency`);
   }

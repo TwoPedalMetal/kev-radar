@@ -183,10 +183,10 @@ confirm that seven functions were packaged.
 - `supabase/`: SQL migrations and one manual script, applied by hand.
 - `docs/`: research, decisions and the team roster; `.claude/` and
   `knowledge/`: the agent team's definitions, skills and notes.
-- `package.json`: scripts (`npm test`, `npm run test:e2e`); four function
+- `package.json`: scripts (`npm test`, `npm run test:e2e`); three function
   dependencies, installed in the build (`NODE_ENV=production`):
-  `@anthropic-ai/sdk` (Claude API), `zod` (schemas for structured outputs;
-  the SDK's peer), `@netlify/blobs` (job and proposal state) and
+  `@anthropic-ai/sdk` (Claude API; `zod`, its optional peer, is
+  not used), `@netlify/blobs` (job and proposal state) and
   `@supabase/supabase-js` (server-side token check; same version as the
   vendored browser bundle); two dev dependencies for the browser tests,
   `@playwright/test` and `@axe-core/playwright` (never installed in the

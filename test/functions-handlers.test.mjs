@@ -4,7 +4,7 @@
 // the Approve flow (one atomic commit, moved base, cap, stored content).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ENV, PROD, SHA1, SHA2, authed, fakeAnthropic, fakeBlobs, fakeGitHub, fakeSupabase, readNdjson } from "./functions-fakes.test.mjs";
+import { ENV, PROD, SHA1, SHA2, authed, fakeAnthropic, fakeBlobs, fakeClaudeClient, fakeGitHub, fakeSupabase, readNdjson, sdkAvailable } from "./functions-fakes.test.mjs";
 import { makeHandler as agentsFn } from "../netlify/functions/agents.mjs";
 import { makeHandler as chatFn } from "../netlify/functions/chat.mjs";
 import { makeHandler as startFn } from "../netlify/functions/jobs-start.mjs";
@@ -23,13 +23,14 @@ function setup({ supa = {}, gh = {}, script = [{ text: "hi", stop: "end_turn" }]
   const blobs = fakeBlobs();
   const s = fakeSupabase(supa);
   const github = fakeGitHub(gh);
-  const claudeApi = fakeAnthropic(script);
+  const fake = fakeClaudeClient(script);
+  const claudeApi = { requests: fake.requests };
   const deps = {
     env,
     createClient: s.createClient,
     getStore: blobs.getStore,
     fetch: github.fetchImpl,
-    claude: makeClaude(env.ANTHROPIC_API_KEY ? env : ENV, { fetchImpl: claudeApi.fetchImpl, maxRetries: 2 }),
+    claude: fake.client,
     ...extra,
   };
   return { blobs, supa: s, github, claudeApi, deps };
@@ -162,12 +163,6 @@ test("chat: Claude gets only what is left of the 25 s", async () => {
   assert.ok(Date.now() - began < 5_000, "aborted after the remaining time, not a fresh 25 s");
 });
 
-test("chat: 429 is retried with backoff, then succeeds", async () => {
-  const t = setup({ script: [{ status: 429, message: "rate limited" }, { text: "ok", stop: "end_turn" }] });
-  const lines = await readNdjson(await chatFn(t.deps)(authed("/api/chat", { method: "POST", body: turn() }), PROD()));
-  assert.equal(t.claudeApi.requests.length, 2);
-  assert.deepEqual(lines.at(-1), { type: "done" });
-});
 
 test("chat: a persistent 429 shows the API's own text", async () => {
   const t = setup({ script: [{ status: 429, message: "Number of requests has exceeded your per-minute rate limit", retry: false }] });
@@ -615,4 +610,59 @@ test("approve: missing GitHub config fails closed", async () => {
   const res = await approveFn(t.deps)(approveReq(), PROD());
   assert.equal(res.status, 503);
   assert.equal(t.github.calls.length, 0);
+});
+
+// ---- the real SDK against a fake Anthropic server (local only) -------------
+// CI has no node_modules, so these run only where @anthropic-ai/sdk is installed.
+const HAVE_SDK = await sdkAvailable();
+
+async function withSdk(script, extra = {}) {
+  const t = setup({ extra });
+  const api = fakeAnthropic(script);
+  t.deps.claude = await makeClaude(ENV, { fetchImpl: api.fetchImpl, maxRetries: 2 });
+  return { t, api };
+}
+
+test("SDK: streamed SSE reply parsed by the real SDK, request shape as sent on the wire", { skip: !HAVE_SDK && "no node_modules" }, async () => {
+  const { t, api } = await withSdk([{ text: ["Hel", "lo"], stop: "end_turn" }]);
+  const lines = await readNdjson(await chatFn(t.deps)(authed("/api/chat", { method: "POST", body: turn() }), PROD()));
+  assert.deepEqual(lines, [{ type: "text", text: "Hel" }, { type: "text", text: "lo" }, { type: "done" }]);
+  const { body, url } = api.requests[0];
+  assert.equal(url, "https://api.anthropic.com/v1/messages");
+  assert.equal(body.stream, true);
+  assert.deepEqual(body.output_config, { effort: "low" });
+  assert.equal(body.thinking, undefined);
+});
+
+test("SDK: 429 is retried with backoff, then succeeds", { skip: !HAVE_SDK && "no node_modules" }, async () => {
+  const { t, api } = await withSdk([{ status: 429, message: "rate limited" }, { text: "ok", stop: "end_turn" }]);
+  const lines = await readNdjson(await chatFn(t.deps)(authed("/api/chat", { method: "POST", body: turn() }), PROD()));
+  assert.equal(api.requests.length, 2);
+  assert.deepEqual(lines.at(-1), { type: "done" });
+});
+
+test("SDK: a persistent 429 shows the API's own text; deadline abort maps to 'deadline'", { skip: !HAVE_SDK && "no node_modules" }, async () => {
+  let { t } = await withSdk([{ status: 429, message: "per-minute rate limit", retry: false }]);
+  let lines = await readNdjson(await chatFn(t.deps)(authed("/api/chat", { method: "POST", body: turn() }), PROD()));
+  assert.equal(lines.at(-1).code, "upstream_rate_limit");
+  assert.match(lines.at(-1).message, /per-minute rate limit/);
+  ({ t } = await withSdk([{ hang: true }], { chatDeadlineMs: 300, chatMinRemainingMs: 0 }));
+  lines = await readNdjson(await chatFn(t.deps)(authed("/api/chat", { method: "POST", body: turn() }), PROD()));
+  assert.equal(lines.at(-1).code, "deadline");
+});
+
+test("SDK: tool loop round-trips tool_use and tool_result through the real SDK", { skip: !HAVE_SDK && "no node_modules" }, async () => {
+  const script = [
+    { tools: [{ name: "read_file", input: { path: "docs/notes.md" } }] },
+    { text: "Read it.", stop: "end_turn" },
+  ];
+  const t = setup({ gh: { files: { "docs/notes.md": "one\n" } } });
+  const api = fakeAnthropic(script);
+  t.deps.claude = await makeClaude(ENV, { fetchImpl: api.fetchImpl, maxRetries: 0 });
+  const { jobId, sig } = await queued(t);
+  await bgFn(t.deps)(trigger({ jobId, sig }), PROD());
+  assert.equal(t.blobs.get(keys.job(jobId)).reply, "Read it.");
+  const result = api.requests[1].body.messages.at(-1).content[0];
+  assert.equal(result.tool_use_id, "toolu_0");
+  assert.match(result.content, /one/);
 });

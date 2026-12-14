@@ -100,7 +100,7 @@ export async function chat(req, _context, deps = {}, t0 = Date.now()) {
     throw e;
   }
   const system = await buildSystemPrompt(rootOf(deps), agent, { mode: "chat" });
-  const client = deps.claude ?? makeClaude(env, { fetchImpl: deps.claudeFetch, maxRetries: 2, timeoutMs: L.CHAT_DEADLINE_MS });
+  const client = deps.claude ?? await makeClaude(env, { fetchImpl: deps.claudeFetch, maxRetries: 2, timeoutMs: L.CHAT_DEADLINE_MS });
   if (tooLate()) return err(504, "deadline", CHAT_TIMEOUT_TEXT);
   const leftMs = deadlineMs - (now() - t0);
   const enc = new TextEncoder();
